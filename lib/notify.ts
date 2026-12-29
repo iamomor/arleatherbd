@@ -30,7 +30,7 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
 export async function notifyAdminOrder(order: Order, settingsEmail?: string) {
   const lines = order.items.map((i) => `• ${i.name} · Size ${i.size} · ${i.colour} × ${i.qty} — ৳${(i.price * i.qty).toLocaleString("en-IN")}`);
   const text = [
-    `🛎️ New AR Leather order ${order.number}`,
+    `🛎️ New Salma Signature order ${order.number}`,
     `${order.customerName} · ${order.phone}${order.altPhone ? ` / alt ${order.altPhone}` : ""}${order.email ? ` · ${order.email}` : ""}`,
     `${order.address}${order.area ? `, ${order.area}` : ""}, ${order.district}${order.division ? `, ${order.division} Division` : ""}${order.postcode ? ` — ${order.postcode}` : ""}`,
     ...(order.notes ? [`Notes: ${order.notes}`] : []),
@@ -48,7 +48,7 @@ export async function notifyAdminOrder(order: Order, settingsEmail?: string) {
   )];
   if (process.env.RESEND_API_KEY && recipients.length) {
     jobs.push(postJson("https://api.resend.com/emails", {
-      from: process.env.RESEND_FROM_EMAIL || "AR Leather <onboarding@resend.dev>",
+      from: process.env.RESEND_FROM_EMAIL || "Salma Signature <onboarding@resend.dev>",
       to: recipients,
       subject: `New order ${order.number} — ৳${order.total.toLocaleString("en-IN")} COD`,
       text,

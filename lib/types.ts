@@ -1,4 +1,4 @@
-export type Variant = { id: string; size: string; colour: string; stock: number };
+export type Variant = { id: string; size: string; colour: string; colourHex?: string; stock: number };
 export type Product = {
   id: string; slug: string; name: string; category: string; price: number;
   comparePrice?: number | null; colour: string; colourHex: string;
@@ -23,13 +23,20 @@ export type PromoCode = {
 export type CartItem = { productId: string; size: string; colour: string; qty: number };
 export type Settings = {
   brandName: string; tagline: string; phone: string; instagram: string; messenger: string;
+  facebook: string; email: string;
   address: string; heroEyebrow: string; heroTitle1: string; heroTitle2: string; heroText: string;
   story: string; aboutText: string; deliveryInside: number; deliveryOutside: number;
   notificationEmail: string;
   saleActive: boolean; saleEyebrow: string; saleTitle: string; saleSubtitle: string;
   saleDiscountText: string; saleButtonLabel: string; saleButtonLink: string;
   saleImageUrl: string; saleBgColour: string;
+  // Optional admin overrides for policy pages (blank = built-in text).
+  termsText: string; privacyText: string; refundText: string; deliveryText: string;
+  hours: string;
 };
+export const productColours = (p: Product) =>
+  [...new Map(p.variants.map((v) => [v.colour, v.colourHex || p.colourHex])).entries()]
+    .map(([colour, colourHex]) => ({ colour, colourHex }));
 export type AdminNotification = {
   id: string; orderId?: string; orderNumber: string; title: string; message: string;
   read: boolean; createdAt: string;

@@ -31,7 +31,7 @@ export const productSchema = z.object({
   description: z.string().default(""), details: z.string().default(""),
   imageUrl: z.string().url().nullable().optional().or(z.literal("")),
   featured: z.boolean().default(false), active: z.boolean().default(true),
-  variants: z.array(z.object({ id: z.string(), size: z.string().min(1).max(20), colour: z.string(), stock: z.number().min(0) })).min(1),
+  variants: z.array(z.object({ id: z.string(), size: z.string().min(1).max(20), colour: z.string().min(1), colourHex: z.string().optional(), stock: z.number().int().min(0) })).min(1),
 });
 
 export const promoSchema = z.object({

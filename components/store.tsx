@@ -5,19 +5,23 @@ import type { AdminNotification, CartItem, Category, Order, Product, Settings } 
 
 export const clerkOn = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
-type Lang = "en" | "bn";
-const dict = {
-  en: { shop: "Shop", categories: "Categories", size: "Size Guide", about: "About", contact: "Contact", request: "REQUEST ORDER", signin: "Sign in", explore: "SHOP COLLECTION", messenger: "ORDER ON MESSENGER", featured: "Featured Collection", view: "View Details", cart: "Cart", checkout: "Checkout" },
-  bn: { shop: "শপ", categories: "ক্যাটাগরি", size: "সাইজ গাইড", about: "আমাদের সম্পর্কে", contact: "যোগাযোগ", request: "অর্ডার করুন", signin: "লগইন", explore: "কালেকশন দেখুন", messenger: "মেসেঞ্জারে অর্ডার", featured: "ফিচার্ড কালেকশন", view: "বিস্তারিত দেখুন", cart: "কার্ট", checkout: "চেকআউট" },
-} as const;
-export type DictKey = keyof typeof dict.en;
+import { translate, type DictKey, type Lang } from "@/lib/i18n";
+export type { DictKey, Lang };
+
+// Live DB / old localStorage may still carry the previous brand name until
+// the brand migration runs — normalize on load so the shop never shows it.
+const normalizeSettings = (s: Settings): Settings => {
+  const fix = (v: string) => (typeof v === "string" ? v.replace(/AR Leather/g, "Salma Signature") : v);
+  return { ...seedSettings, ...s, brandName: fix(s.brandName || seedSettings.brandName),
+    tagline: fix(s.tagline || ""), story: fix(s.story || ""), aboutText: fix(s.aboutText || "") };
+};
 
 type Store = {
   products: Product[]; categories: Category[]; settings: Settings; orders: Order[];
   notifications: AdminNotification[]; setNotifications: (n: AdminNotification[]) => void;
   addNotification: (n: AdminNotification) => void;
   cart: CartItem[]; lang: Lang; liveDb: boolean; ready: boolean;
-  t: (k: DictKey) => string; setLang: (l: Lang) => void;
+  t: (k: DictKey, vars?: Record<string, string | number>) => string; setLang: (l: Lang) => void;
   setProducts: (p: Product[]) => void; setCategories: (c: Category[]) => void;
   setSettings: (s: Settings) => void; setOrders: (o: Order[]) => void;
   addToCart: (i: CartItem) => void; updateCart: (idx: number, qty: number) => void;
@@ -28,7 +32,7 @@ type Store = {
 const Ctx = createContext<Store | null>(null);
 export const useStore = () => { const s = useContext(Ctx); if (!s) throw new Error("store missing"); return s; };
 
-const KEY = "ar-leather-v2";
+const KEY = "salma-signature-v3";
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [products, setProductsState] = useState<Product[]>(seedProducts);
   const [categories, setCategoriesState] = useState<Category[]>(seedCategories);
@@ -50,7 +54,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const d = JSON.parse(raw);
         if (d.products?.length) setProductsState(d.products);
         if (d.categories?.length) setCategoriesState(d.categories);
-        if (d.settings) setSettingsState({ ...seedSettings, ...d.settings });
+        if (d.settings) setSettingsState(normalizeSettings(d.settings));
         if (d.orders) setOrdersState(d.orders);
         if (d.notifications) setNotificationsState(d.notifications);
         if (d.cart) setCart(d.cart);
@@ -61,7 +65,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (d.live) { liveRef.current = true; setLiveDb(true); }
       if (d.products?.length) setProductsState(d.products);
       if (d.categories?.length) setCategoriesState(d.categories);
-      if (d.settings) setSettingsState({ ...seedSettings, ...d.settings });
+      if (d.settings) setSettingsState(normalizeSettings(d.settings));
       if (d.live) fetch("/api/orders").then((r) => r.json()).then((o) => { if (o.orders) setOrdersState(o.orders); }).catch(() => {});
       if (d.notifications) setNotificationsState((prev) => {
         const ids = new Set(prev.map((n) => n.id));
@@ -76,11 +80,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [products, categories, settings, orders, notifications, cart, lang, ready]);
 
   const setLang = useCallback((l: Lang) => setLangState(l), []);
+  useEffect(() => { document.documentElement.lang = lang === "bn" ? "bn" : "en"; }, [lang]);
   const value = useMemo<Store>(() => ({
     products, categories, settings, orders, notifications, cart, lang, liveDb, ready,
     setNotifications: setNotificationsState,
     addNotification: (n) => setNotificationsState((prev) => prev.some((x) => x.id === n.id) ? prev : [n, ...prev]),
-    t: (k) => dict[lang][k], setLang,
+    t: (k, vars) => translate(lang, k, vars), setLang,
     setProducts: setProductsState, setCategories: setCategoriesState,
     setSettings: setSettingsState, setOrders: setOrdersState,
     addToCart: (i) => setCart((c) => {

@@ -1,13 +1,13 @@
 import "server-only";
-import { seedCategories, seedProducts, seedSettings } from "./seed";
-import type { AdminNotification, Category, Order, Product, Settings } from "./types";
+import { seedCategories, seedProducts, seedPromos, seedSettings } from "./seed";
+import type { AdminNotification, Category, Order, Product, PromoCode, Settings } from "./types";
 
 /** In-memory demo state (no Supabase keys). Lets the full user+admin workflow
  *  run and be QA-tested against the API. Ephemeral per server process —
  *  live mode uses Supabase instead. Never holds secrets. */
 type DemoState = {
   products: Product[]; categories: Category[]; settings: Settings;
-  orders: Order[]; notifications: AdminNotification[];
+  orders: Order[]; notifications: AdminNotification[]; promos: PromoCode[];
 };
 const g = globalThis as unknown as { __arDemo?: DemoState };
 export function demoState(): DemoState {
@@ -18,6 +18,7 @@ export function demoState(): DemoState {
       settings: structuredClone(seedSettings),
       orders: [],
       notifications: [],
+      promos: structuredClone(seedPromos),
     };
   }
   return g.__arDemo;

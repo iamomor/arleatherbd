@@ -31,10 +31,11 @@ export async function notifyAdminOrder(order: Order, settingsEmail?: string) {
   const lines = order.items.map((i) => `• ${i.name} · Size ${i.size} · ${i.colour} × ${i.qty} — ৳${(i.price * i.qty).toLocaleString("en-IN")}`);
   const text = [
     `🛎️ New AR Leather order ${order.number}`,
-    `${order.customerName} · ${order.phone}${order.email ? ` · ${order.email}` : ""}`,
-    `${order.address}, ${order.district}`,
+    `${order.customerName} · ${order.phone}${order.altPhone ? ` / alt ${order.altPhone}` : ""}${order.email ? ` · ${order.email}` : ""}`,
+    `${order.address}${order.area ? `, ${order.area}` : ""}, ${order.district}${order.division ? `, ${order.division} Division` : ""}${order.postcode ? ` — ${order.postcode}` : ""}`,
+    ...(order.notes ? [`Notes: ${order.notes}`] : []),
     ...lines,
-    `Subtotal ৳${order.subtotal.toLocaleString("en-IN")} + Delivery ৳${order.delivery.toLocaleString("en-IN")} = Total ৳${order.total.toLocaleString("en-IN")} (${order.payment})`,
+    `Subtotal ৳${order.subtotal.toLocaleString("en-IN")}${order.discount ? ` − Promo ${order.promoCode || ""} ৳${order.discount.toLocaleString("en-IN")}` : ""} + Delivery ৳${order.delivery.toLocaleString("en-IN")} = Total ৳${order.total.toLocaleString("en-IN")} (${order.payment})`,
     `Source: ${order.source}. Open /admin/orders to confirm.`,
   ].join("\n");
 
@@ -56,7 +57,7 @@ export async function notifyAdminOrder(order: Order, settingsEmail?: string) {
   if (process.env.ORDER_WEBHOOK_URL) {
     jobs.push(postJson(process.env.ORDER_WEBHOOK_URL, {
       text, content: text,
-      order: { number: order.number, total: order.total, customerName: order.customerName, phone: order.phone, district: order.district, items: order.items },
+      order: { number: order.number, total: order.total, discount: order.discount || 0, promoCode: order.promoCode || null, customerName: order.customerName, phone: order.phone, altPhone: order.altPhone || null, email: order.email || null, division: order.division || null, district: order.district, area: order.area || null, address: order.address, postcode: order.postcode || null, notes: order.notes || null, items: order.items },
     }));
   }
   if (jobs.length) await Promise.allSettled(jobs);

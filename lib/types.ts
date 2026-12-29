@@ -8,11 +8,17 @@ export type Product = {
 export type Category = { id: string; name: string; slug: string; description: string; group?: string };
 export type OrderItem = { productId: string; name: string; size: string; colour: string; qty: number; price: number };
 export type Order = {
-  id: string; number: string; customerName: string; phone: string; email?: string;
-  district: string; address: string; notes?: string; payment: string;
-  items: OrderItem[]; subtotal: number; delivery: number; total: number;
+  id: string; number: string; customerName: string; phone: string; altPhone?: string; email?: string;
+  division?: string; district: string; area?: string; address: string; postcode?: string;
+  notes?: string; payment: string;
+  items: OrderItem[]; subtotal: number; discount?: number; promoCode?: string; delivery: number; total: number;
   status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
   clerkUserId?: string | null; createdAt: string; source: "request" | "checkout";
+};
+export type PromoCode = {
+  id: string; code: string; type: "percent" | "fixed"; value: number;
+  minOrder: number; maxDiscount?: number | null; active: boolean;
+  expiresAt?: string | null; usageLimit?: number | null; usedCount: number;
 };
 export type CartItem = { productId: string; size: string; colour: string; qty: number };
 export type Settings = {

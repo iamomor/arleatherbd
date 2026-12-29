@@ -1,4 +1,4 @@
-import type { Category, Product, Settings } from "./types";
+import type { Category, Product, PromoCode, Settings } from "./types";
 
 export const seedSettings: Settings = {
   brandName: "AR Leather",
@@ -96,7 +96,11 @@ export const seedProducts: Product[] = [
   P("leather-key-case-natural", "Key Case — Natural", "Wallets & Accessories", "Natural", "#d9bd93", 650, "Natural vegetable-tanned leather key case that ages beautifully.", [12]),
 ];
 
-export const districts = ["Dhaka", "Chattogram", "Khulna", "Rajshahi", "Sylhet", "Barishal", "Rangpur", "Mymensingh", "Other"];
+export const divisions = ["Dhaka", "Chattogram", "Khulna", "Rajshahi", "Sylhet", "Barishal", "Rangpur", "Mymensingh"];
+export const districts = ["Dhaka", "Gazipur", "Narayanganj", "Tangail", "Chattogram", "Cox's Bazar", "Cumilla", "Khulna", "Jashore", "Rajshahi", "Bogura", "Sylhet", "Barishal", "Rangpur", "Dinajpur", "Mymensingh", "Other"];
+export const seedPromos: PromoCode[] = [
+  { id: "promo-welcome10", code: "WELCOME10", type: "percent", value: 10, minOrder: 0, maxDiscount: 500, active: true, expiresAt: null, usageLimit: null, usedCount: 0 },
+];
 export const processStages = [
   { n: "01", title: "Pattern Drafting", text: "Precision contours drafted by hand for ergonomic balance and an exact anatomical fit." },
   { n: "02", title: "Hand Cutting", text: "Careful inspection and individual panel cutting from premium supple hides." },

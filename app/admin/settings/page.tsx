@@ -50,9 +50,9 @@ export default function AdminSettings() {
 
         <div className="border-t border-[#291a10]/10 pt-4 sm:col-span-2">
           <h2 className="font-serif text-xl">Order Notifications</h2>
-          <p className="mt-1 text-sm text-[#7d6a58]">New orders ring the bell in this panel. For email alerts, set RESEND_API_KEY in Vercel and put the admin email here (or ADMIN_NOTIFICATION_EMAIL env). Webhook alerts use ORDER_WEBHOOK_URL. See README.</p>
+          <p className="mt-1 text-sm text-[#7d6a58]">New orders ring the bell in this panel. For email alerts, set RESEND_API_KEY in Vercel and put the admin emails here, comma-separated for several admins (or ADMIN_NOTIFICATION_EMAIL env). Webhook alerts use ORDER_WEBHOOK_URL. See README.</p>
         </div>
-        {field("Admin Notification Email", "notificationEmail")}
+        {field("Admin Notification Emails (comma-separated)", "notificationEmail")}
         <div />
 
         <div className="border-t border-[#291a10]/10 pt-4 sm:col-span-2">

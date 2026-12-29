@@ -46,7 +46,7 @@ Project → Settings → Environment Variables (Production + Preview):
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role secret (server-only) |
 | `RESEND_API_KEY` | Optional — email alerts for new orders (see below) |
 | `RESEND_FROM_EMAIL` | Optional — verified sender, e.g. `AR Leather <orders@yourdomain.com>` |
-| `ADMIN_NOTIFICATION_EMAIL` | Optional — admin email for order alerts (or set it in Admin → Content & Settings) |
+| `ADMIN_NOTIFICATION_EMAIL` | Optional — admin emails for order alerts, comma-separated for several admins (or set in Admin → Content & Settings) |
 | `ORDER_WEBHOOK_URL` | Optional — Discord/Slack webhook URL for order alerts |
 
 Then deploy: import the GitHub repo in Vercel, framework preset Next.js, no extra settings.

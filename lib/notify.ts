@@ -39,11 +39,16 @@ export async function notifyAdminOrder(order: Order, settingsEmail?: string) {
   ].join("\n");
 
   const jobs: Promise<boolean>[] = [];
-  const to = process.env.ADMIN_NOTIFICATION_EMAIL || settingsEmail || "";
-  if (process.env.RESEND_API_KEY && to) {
+  // Several admins: comma-separated emails in ADMIN_NOTIFICATION_EMAIL
+  // and/or the Admin → Settings notification field; all of them get the alert.
+  const recipients = [...new Set(
+    `${process.env.ADMIN_NOTIFICATION_EMAIL || ""},${settingsEmail || ""}`
+      .split(",").map((s) => s.trim().toLowerCase()).filter((s) => s.includes("@")),
+  )];
+  if (process.env.RESEND_API_KEY && recipients.length) {
     jobs.push(postJson("https://api.resend.com/emails", {
       from: process.env.RESEND_FROM_EMAIL || "AR Leather <onboarding@resend.dev>",
-      to: [to],
+      to: recipients,
       subject: `New order ${order.number} — ৳${order.total.toLocaleString("en-IN")} COD`,
       text,
     }, { Authorization: `Bearer ${process.env.RESEND_API_KEY}` }));

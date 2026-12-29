@@ -46,6 +46,7 @@ const en = {
   availabilityLabel: "Availability", availAll: "All", availIn: "In Stock", availOut: "Out of Stock",
   onSaleOnly: "On Sale / Discount only", clearFilters: "Clear all filters", clearFiltersBtn: "Clear Filters",
   showing: "Showing {a} of {b} products", noMatch: "No products match these filters.",
+  popularSearches: "Popular right now", seeAllResults: "See all results", noSearchResults: "No products found — try another name.", showResults: "Show {a} products", refine: "Refine",
   // product page
   productNotFound: "Product not found", backToShop: "Back to Shop",
   finishSuffix: "finish", inStockWord: "In stock",
@@ -209,6 +210,7 @@ const bn: Record<DictKey, string> = {
   availabilityLabel: "স্টক অবস্থা", availAll: "সব", availIn: "স্টকে আছে", availOut: "স্টক শেষ",
   onSaleOnly: "শুধু ছাড়ের পণ্য", clearFilters: "সব ফিল্টার মুছুন", clearFiltersBtn: "ফিল্টার মুছুন",
   showing: "{b}টি পণ্যের মধ্যে {a}টি দেখানো হচ্ছে", noMatch: "এই ফিল্টারে কোনো পণ্য মিলল না।",
+  popularSearches: "এখন জনপ্রিয়", seeAllResults: "সব ফলাফল দেখুন", noSearchResults: "কোনো পণ্য পাওয়া যায়নি — অন্য নাম দিয়ে চেষ্টা করুন।", showResults: "{a}টি পণ্য দেখুন", refine: "ফিল্টার করুন",
   productNotFound: "পণ্যটি পাওয়া যায়নি", backToShop: "শপে ফিরে যান",
   finishSuffix: "ফিনিশ", inStockWord: "স্টকে আছে",
   outOfStockCall: "স্টক শেষ — প্রি-অর্ডারের জন্য কল করুন {phone}",

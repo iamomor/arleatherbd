@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useStore } from "./store";
 import { discountPercent, money, productColours, totalStock, type Product } from "@/lib/types";
 import { categoryName, colourName } from "@/lib/i18n";
+import { Eye, Heart } from "lucide-react";
 
 export function ShoeArt({ className = "w-3/4" }: { className?: string }) {
   return (
@@ -33,13 +34,22 @@ export function ProductImage({ p, tall = false }: { p: Product; tall?: boolean }
 }
 
 export function ProductCard({ p }: { p: Product }) {
-  const { setRequestProduct, t, lang } = useStore();
+  const { setRequestProduct, setQuickView, toggleWishlist, isWishlisted, t, lang } = useStore();
+  const wished = isWishlisted(p.id);
   const off = discountPercent(p);
   const stock = totalStock(p);
   return (
     <article className="group relative overflow-hidden rounded-lg border border-[#291a10]/10 bg-[#f8f3ea] shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
       {off > 0 && <span className="absolute left-3 top-3 z-10 rounded-full bg-[#8a3b1d] px-2.5 py-1 text-[11px] font-bold text-white shadow">-{off}%</span>}
-      {stock <= 0 && <span className="absolute right-3 top-3 z-10 rounded-full bg-[#291a10] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#e8d5b5] shadow">{t("outOfStock")}</span>}
+      {stock <= 0 && <span className="absolute right-14 top-3 z-10 rounded-full bg-[#291a10] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#e8d5b5] shadow">{t("outOfStock")}</span>}
+      <button onClick={() => toggleWishlist(p.id)} aria-label={wished ? t("removeFromWishlist") : t("addToWishlist")} title={t("wishlist")}
+        className={`absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full shadow transition hover:scale-110 ${wished ? "bg-[#8a3b1d] text-white" : "bg-[#fdfaf4]/95 text-[#291a10]"}`}>
+        <Heart size={17} fill={wished ? "currentColor" : "none"} />
+      </button>
+      <button onClick={() => setQuickView(p)} aria-label={t("quickView")} title={t("quickView")}
+        className="absolute bottom-[calc(100%-13rem)] right-3 z-10 flex items-center gap-1.5 rounded-full bg-[#291a10]/85 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#f6f1ea] opacity-0 shadow transition group-hover:opacity-100 focus:opacity-100">
+        <Eye size={13} /> {t("quickView")}
+      </button>
       <Link href={`/product/${p.slug}`}><ProductImage p={p} /></Link>
       <div className="p-4">
         <p className="text-[10px] font-bold tracking-[.18em] text-[#a97c46] uppercase">{categoryName(lang, p.category)}</p>

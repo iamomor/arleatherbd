@@ -28,6 +28,8 @@ type Store = {
   removeCart: (idx: number) => void; clearCart: () => void;
   cartCount: number; requestProduct: Product | null; setRequestProduct: (p: Product | null) => void;
   cartOpen: boolean; setCartOpen: (b: boolean) => void;
+  wishlist: string[]; toggleWishlist: (id: string) => void; isWishlisted: (id: string) => boolean;
+  quickView: Product | null; setQuickView: (p: Product | null) => void;
 };
 const Ctx = createContext<Store | null>(null);
 export const useStore = () => { const s = useContext(Ctx); if (!s) throw new Error("store missing"); return s; };
@@ -45,6 +47,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [requestProduct, setRequestProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [quickView, setQuickView] = useState<Product | null>(null);
   const liveRef = useRef(false);
 
   useEffect(() => {
@@ -58,6 +62,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (d.orders) setOrdersState(d.orders);
         if (d.notifications) setNotificationsState(d.notifications);
         if (d.cart) setCart(d.cart);
+        if (Array.isArray(d.wishlist)) setWishlist(d.wishlist);
         if (d.lang) setLangState(d.lang);
       }
     } catch { /* ignore */ }
@@ -76,8 +81,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ products, categories, settings, orders, notifications, cart, lang })); } catch { /* ignore */ }
-  }, [products, categories, settings, orders, notifications, cart, lang, ready]);
+    try { localStorage.setItem(KEY, JSON.stringify({ products, categories, settings, orders, notifications, cart, lang, wishlist })); } catch { /* ignore */ }
+  }, [products, categories, settings, orders, notifications, cart, lang, wishlist, ready]);
 
   const setLang = useCallback((l: Lang) => setLangState(l), []);
   useEffect(() => { document.documentElement.lang = lang === "bn" ? "bn" : "en"; }, [lang]);
@@ -98,7 +103,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     clearCart: () => setCart([]),
     cartCount: cart.reduce((a, x) => a + x.qty, 0),
     requestProduct, setRequestProduct, cartOpen, setCartOpen,
-  }), [products, categories, settings, orders, notifications, cart, lang, liveDb, ready, setLang, requestProduct, cartOpen]);
+    wishlist,
+    toggleWishlist: (id) => setWishlist((w) => w.includes(id) ? w.filter((x) => x !== id) : [...w, id]),
+    isWishlisted: (id) => wishlist.includes(id),
+    quickView, setQuickView,
+  }), [products, categories, settings, orders, notifications, cart, lang, liveDb, ready, setLang, requestProduct, cartOpen, wishlist, quickView]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

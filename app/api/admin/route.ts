@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { getActor } from "@/lib/auth-server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { demoState } from "@/lib/demo-state";
-import { productSchema } from "@/lib/validation";
+import { productSchema, promoSchema } from "@/lib/validation";
+import { mapPromoRow } from "@/lib/promo";
+import type { PromoCode } from "@/lib/types";
 import { slugify, type Product } from "@/lib/types";
 import { z } from "zod";
 
@@ -16,6 +18,16 @@ const categorySchema = z.object({
 /** Admin mutations. Every action re-checks the admin actor server-side.
  *  Demo mode (no Supabase): mutates in-memory demo state so the full workflow
  *  is testable via API. Live mode: writes via service role. */
+export async function GET() {
+  const actor = await getActor();
+  if (!actor.isAdmin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  const db = supabaseAdmin();
+  if (!db) return NextResponse.json({ live: false, promos: demoState().promos });
+  const { data, error } = await db.from("promo_codes").select("*").order("created_at", { ascending: false });
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ live: true, promos: (data || []).map(mapPromoRow) });
+}
+
 export async function POST(req: Request) {
   const actor = await getActor();
   if (!actor.isAdmin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
@@ -60,6 +72,25 @@ export async function POST(req: Request) {
       if (action === "saveSettings") {
         state.settings = { ...state.settings, ...(body.settings || {}) };
         return NextResponse.json({ ok: true, demo: true, settings: state.settings });
+      }
+      if (action === "savePromo") {
+        const p = promoSchema.parse(body.promo);
+        if (state.promos.some((x) => x.code === p.code && x.id !== p.id))
+          return NextResponse.json({ error: "A promo with this code already exists." }, { status: 409 });
+        const existing = state.promos.find((x) => x.id === p.id);
+        const saved: PromoCode = {
+          id: p.id || `promo-${p.code.toLowerCase()}`, code: p.code, type: p.type, value: p.value,
+          minOrder: p.minOrder, maxDiscount: p.maxDiscount ?? null, active: p.active,
+          expiresAt: p.expiresAt || null, usageLimit: p.usageLimit ?? null,
+          usedCount: existing ? existing.usedCount : p.usedCount,
+        };
+        const idx = state.promos.findIndex((x) => x.id === saved.id);
+        if (idx >= 0) state.promos[idx] = saved; else state.promos.unshift(saved);
+        return NextResponse.json({ ok: true, demo: true, id: saved.id, promo: saved });
+      }
+      if (action === "deletePromo") {
+        state.promos = state.promos.filter((x) => x.id !== body.id);
+        return NextResponse.json({ ok: true, demo: true });
       }
       if (action === "markNotificationsRead") {
         const ids: string[] | undefined = body.ids;
@@ -122,6 +153,25 @@ export async function POST(req: Request) {
     if (action === "saveSettings") {
       const entries = Object.entries(body.settings || {}).map(([key, value]) => ({ key, value }));
       const { error } = await db.from("site_settings").upsert(entries, { onConflict: "key" });
+      if (error) throw error;
+      return NextResponse.json({ ok: true });
+    }
+    if (action === "savePromo") {
+      const p = promoSchema.parse(body.promo);
+      const row = {
+        code: p.code, type: p.type, value: p.value, min_order: p.minOrder,
+        max_discount: p.maxDiscount ?? null, active: p.active,
+        expires_at: p.expiresAt || null, usage_limit: p.usageLimit ?? null,
+      };
+      const isUuid = p.id && /^[0-9a-f-]{36}$/i.test(p.id);
+      const { data, error } = isUuid
+        ? await db.from("promo_codes").update(row).eq("id", p.id!).select("id").single()
+        : await db.from("promo_codes").insert(row).select("id").single();
+      if (error) throw error;
+      return NextResponse.json({ ok: true, id: data.id });
+    }
+    if (action === "deletePromo") {
+      const { error } = await db.from("promo_codes").delete().eq("id", body.id);
       if (error) throw error;
       return NextResponse.json({ ok: true });
     }

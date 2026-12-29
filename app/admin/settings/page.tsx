@@ -34,6 +34,9 @@ export default function AdminSettings() {
         {field("Phone", "phone")}
         {field("Instagram", "instagram")}
         {field("Messenger", "messenger")}
+        {field("Facebook Page URL", "facebook")}
+        {field("Contact Email", "email")}
+        {field("Opening Hours", "hours")}
         {field("Workshop Address", "address")}
         {field("Hero Eyebrow", "heroEyebrow")}
         {field("Hero Title Line 1", "heroTitle1")}
@@ -76,6 +79,14 @@ export default function AdminSettings() {
             <input value={form.saleBgColour} onChange={(e) => setForm({ ...form, saleBgColour: e.target.value })} className="input" />
           </div>
         </div>
+        <div className="border-t border-[#291a10]/10 pt-4 sm:col-span-2">
+          <h2 className="font-serif text-xl">Policy Pages</h2>
+          <p className="mt-1 text-sm text-[#7d6a58]">Leave blank to use the built-in English/Bangla text. Fill a box to override that page (paragraphs separated by a blank line). {"{brand}"}, {"{phone}"}, {"{inside}"}, {"{outside}"} are filled automatically.</p>
+        </div>
+        <div className="sm:col-span-2">{field("Terms & Conditions override (/terms)", "termsText", true)}</div>
+        <div className="sm:col-span-2">{field("Privacy Policy override (/privacy)", "privacyText", true)}</div>
+        <div className="sm:col-span-2">{field("Return & Exchange override (/refund)", "refundText", true)}</div>
+        <div className="sm:col-span-2">{field("Delivery Info override (/delivery)", "deliveryText", true)}</div>
         <button className="btn-dark px-8 py-3 text-sm uppercase sm:col-span-2">Save Settings</button>
       </form>
     </AdminShell>

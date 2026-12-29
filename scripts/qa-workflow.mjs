@@ -34,7 +34,7 @@ const customer = {
 // ---- 1. Routes as a normal visitor ----
 for (const path of ["/", "/shop", "/categories", "/size-guide", "/about", "/contact",
   "/cart", "/checkout", "/sign-in", "/sign-up", "/account/orders",
-  "/track", "/terms", "/privacy", "/refund", "/delivery", "/sitemap.xml", "/robots.txt", "/admin", "/admin/products", "/admin/categories", "/admin/orders", "/admin/customers", "/admin/promos", "/admin/settings"]) {
+  "/track", "/wishlist", "/terms", "/privacy", "/refund", "/delivery", "/sitemap.xml", "/robots.txt", "/admin", "/admin/products", "/admin/categories", "/admin/orders", "/admin/customers", "/admin/promos", "/admin/settings"]) {
   const r = await req(path);
   check(`GET ${path} -> 200`, r.status === 200, `got ${r.status}`);
 }
@@ -42,6 +42,10 @@ const home = await req("/");
 check("Home shows sale poster", /Eid Collection Sale|Up to 30% Off/.test(home.text));
 check("Home shows Salma Signature brand", /Salma Signature|SALMA/.test(home.text));
 check("Home has no old AR Leather brand", !/AR Leather/.test(home.text));
+check("Home announcement bar (COD/WELCOME10)", /Cash on Delivery across Bangladesh|WELCOME10/.test(home.text));
+check("Home tabbed rails labels", /Best Sellers/.test(home.text) && /New Arrivals/.test(home.text) && /On Sale/.test(home.text));
+check("Home Facebook follow section", /arleather\.official|Follow the workshop/.test(home.text));
+check("Header wishlist + WhatsApp present", /Wishlist/.test(home.text) && /wa\.me/.test(home.text));
 const signin = await req("/sign-in");
 check("Sign-in renders (demo notice or Clerk)", /Sign In|Demo mode|Clerk/.test(signin.text));
 

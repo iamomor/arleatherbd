@@ -13,12 +13,18 @@
   --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 html { scroll-behavior: smooth; }
+/* Every clickable thing must look clickable. */
+button:not(:disabled), a[href], [role="button"], label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]), select, summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a[href] { transition: color .15s ease, opacity .15s ease; }
 body { background: #f1e8d8; color: #291a10; font-family: var(--font-sans); }
 .font-serif { font-family: var(--font-playfair), Georgia, serif; }
 @layer components {
 .eyebrow { font-size: 11px; letter-spacing: .22em; font-weight: 700; text-transform: uppercase; color: #a97c46; }
 .btn-dark { background: #291a10; color: #f6f1ea; border-radius: 6px; font-weight: 700; letter-spacing: .06em; transition: .2s; }
 .btn-dark:hover { background: #3d2716; }
+.btn-dark:active { transform: translateY(1px); }
 .btn-outline { border: 1px solid rgba(41,26,16,.35); border-radius: 6px; font-weight: 600; transition: .2s; background: transparent; }
 .btn-outline:hover { background: rgba(41,26,16,.06); }
 .input { width: 100%; border: 1px solid rgba(41,26,16,.22); background: #fdfaf4; border-radius: 6px; padding: 10px 12px; font-size: 14px; outline: none; }

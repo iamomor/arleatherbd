@@ -9,8 +9,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
-  title: "AR Leather — Genuine Leather Footwear, Handcrafted in Dhaka",
-  description: "Pure leather footwear shaped with discipline and understated strength. Made in Hazaribagh, Dhaka. Cash on Delivery across Bangladesh.",
+  title: "Salma Signature — Genuine Leather, Crafted for a Timeless You",
+  description: "Salma Signature — genuine leather shoes, bags, belts and wallets handmade in Hazaribagh, Zigatola, Dhaka. Cash on Delivery across Bangladesh.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

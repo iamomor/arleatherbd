@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, Feather, Footprints, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, Banknote, Feather, Footprints, MessageCircle, PhoneCall, RefreshCcw, ShieldCheck } from "lucide-react";
 import { useStore } from "@/components/store";
 import { ProductCard, ShoeArt } from "@/components/ui";
 import { processStages } from "@/lib/seed";
 import { money } from "@/lib/types";
+import { categoryName, colourName } from "@/lib/i18n";
 
 export default function Home() {
   const { products, categories, settings, t, lang } = useStore();
@@ -12,10 +13,16 @@ export default function Home() {
   const featured = (active.filter((p) => p.featured).length ? active.filter((p) => p.featured) : active).slice(0, 4);
   const hero = featured[0];
   const trust = [
-    { icon: ShieldCheck, label: "Genuine Leather" }, { icon: Feather, label: "Lightweight" },
-    { icon: ShieldCheck, label: "Durable Sole" }, { icon: Footprints, label: "All-Day Comfort" },
+    { icon: ShieldCheck, label: t("trustGenuine") }, { icon: Feather, label: t("trustLight") },
+    { icon: ShieldCheck, label: t("trustSole") }, { icon: Footprints, label: t("trustComfort") },
   ];
-  const marquee = ["GENUINE LEATHER", "LIGHTWEIGHT", "DURABLE SOLE", "ALL-DAY COMFORT"];
+  const marquee = [t("trustGenuine").toUpperCase(), t("trustLight").toUpperCase(), t("trustSole").toUpperCase(), t("trustComfort").toUpperCase()];
+  const why = [
+    { icon: Banknote, title: t("why1Title"), text: t("why1Text") },
+    { icon: ShieldCheck, title: t("why2Title"), text: t("why2Text") },
+    { icon: RefreshCcw, title: t("why3Title"), text: t("why3Text") },
+    { icon: PhoneCall, title: t("why4Title"), text: t("why4Text") },
+  ];
   return (
     <>
       <section className="bg-[radial-gradient(circle_at_75%_30%,#4a2c14,#291a10_55%,#1b100a)] text-[#f6f1ea]">
@@ -23,8 +30,8 @@ export default function Home() {
           <div className="fade-up">
             <p className="eyebrow">{settings.heroEyebrow}</p>
             <h1 className="font-serif mt-5 text-5xl leading-[1.08] md:text-6xl">
-              {lang === "bn" ? "যত্নে তৈরি।" : settings.heroTitle1}<br />
-              <em className="text-[#c39a63]">{lang === "bn" ? "নেতৃত্বের জন্য ডিজাইন।" : settings.heroTitle2}</em>
+              {lang === "bn" ? t("heroTitle1Bn") : settings.heroTitle1}<br />
+              <em className="text-[#c39a63]">{lang === "bn" ? t("heroTitle2Bn") : settings.heroTitle2}</em>
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[#e3d3b8]">{settings.heroText}</p>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -39,12 +46,12 @@ export default function Home() {
           </div>
           {hero && (
             <Link href={`/product/${hero.slug}`} className="fade-up block rounded-xl border border-[#c39a63]/30 bg-[#241407]/80 p-5 shadow-2xl">
-              <span className="rounded border border-[#c39a63]/40 px-2 py-1 text-[10px] font-bold tracking-[.18em] text-[#c39a63]">FEATURED SILHOUETTE</span>
+              <span className="rounded border border-[#c39a63]/40 px-2 py-1 text-[10px] font-bold tracking-[.18em] text-[#c39a63]">{t("featuredSilhouette")}</span>
               <div className="flex h-64 items-center justify-center"><ShoeArt className="w-4/5" /></div>
               <div className="flex items-end justify-between border-t border-white/10 pt-4">
-                <div><p className="text-[10px] font-bold tracking-[.18em] text-[#c39a63]">{hero.category.toUpperCase()} • {hero.colour.toUpperCase()} FINISH</p>
+                <div><p className="text-[10px] font-bold tracking-[.18em] text-[#c39a63]">{categoryName(lang, hero.category).toUpperCase()} • {colourName(lang, hero.colour).toUpperCase()} {t("finishWord")}</p>
                 <p className="font-serif mt-1 text-xl">{hero.name}</p></div>
-                <span className="text-right"><span className="block text-[9px] tracking-[.18em] text-[#c39a63]">DEMO</span><span className="font-serif text-xl text-[#c39a63]">{money(hero.price)}</span></span>
+                <span className="text-right"><span className="font-serif text-xl text-[#c39a63]">{money(hero.price)}</span></span>
               </div>
             </Link>
           )}
@@ -58,8 +65,8 @@ export default function Home() {
 
       <section className="mx-auto max-w-[1180px] px-4 py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="eyebrow">Curated Silhouettes</p><h2 className="font-serif mt-2 text-4xl">Curated Silhouettes</h2></div>
-          <p className="max-w-sm text-sm text-[#7d6a58]">Handcrafted leather for everyone — men's and women's shoes, bags, belts, wallets and accessories.</p>
+          <div><p className="eyebrow">{t("curatedEyebrow")}</p><h2 className="font-serif mt-2 text-4xl">{t("curatedTitle")}</h2></div>
+          <p className="max-w-sm text-sm text-[#7d6a58]">{t("curatedSub")}</p>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[...new Map(categories.map((c) => [c.group || c.name, c])).values()].map((c) => {
@@ -68,9 +75,9 @@ export default function Home() {
             return (
             <Link key={group} href={`/shop?cat=${encodeURIComponent(group)}`} className="group rounded-lg border border-[#291a10]/10 bg-[#f8f3ea] p-5 shadow-sm transition hover:shadow-md">
               <div className="flex items-center justify-between text-[11px] font-bold tracking-[.16em] text-[#a97c46]">
-                <span>{count} DESIGNS</span><ArrowRight size={15} className="transition group-hover:translate-x-1" />
+                <span>{t("designs", { n: count })}</span><ArrowRight size={15} className="transition group-hover:translate-x-1" />
               </div>
-              <h3 className="font-serif mt-14 text-2xl">{group}</h3>
+              <h3 className="font-serif mt-14 text-2xl">{categoryName(lang, group)}</h3>
               <p className="mt-1 text-[13px] text-[#7d6a58]">{categories.find((x) => x.name === group)?.description || c.description}</p>
             </Link>
             );
@@ -79,12 +86,12 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-[1180px] px-4 pb-16">
-        <p className="eyebrow text-center">Handpicked</p>
+        <p className="eyebrow text-center">{t("handpicked")}</p>
         <h2 className="font-serif mt-2 text-center text-4xl">{t("featured")}</h2>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((p) => <ProductCard key={p.id} p={p} />)}
         </div>
-        <div className="mt-8 text-center"><Link href="/shop" className="btn-dark inline-block px-8 py-3 text-[13px] uppercase">View Full Collection</Link></div>
+        <div className="mt-8 text-center"><Link href="/shop" className="btn-dark inline-block px-8 py-3 text-[13px] uppercase">{t("viewFull")}</Link></div>
       </section>
 
       {settings.saleActive && (
@@ -117,28 +124,48 @@ export default function Home() {
 
       <section className="bg-[#241407] py-16 text-[#f6f1ea]">
         <div className="mx-auto max-w-[1180px] px-4">
-          <p className="eyebrow text-center">Disciplined Making</p>
-          <h2 className="font-serif mt-2 text-center text-4xl">The Workshop Process</h2>
-          <p className="mt-3 text-center text-sm text-[#cbb894]">Four uncompromising stages of genuine leather shoe construction.</p>
+          <p className="eyebrow text-center">{t("processEyebrow")}</p>
+          <h2 className="font-serif mt-2 text-center text-4xl">{t("processTitle")}</h2>
+          <p className="mt-3 text-center text-sm text-[#cbb894]">{t("processSub")}</p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {processStages.map((s) => (
               <article key={s.n} className="rounded-lg border border-[#c39a63]/25 bg-[#1b100a] p-5">
-                <div className="flex items-center justify-between text-[11px] font-bold tracking-[.2em] text-[#c39a63]"><span>STAGE {s.n}</span><span className="h-2 w-2 rounded-full bg-[#8a6a3f]" /></div>
-                <h3 className="font-serif mt-8 text-xl">{s.n}. {s.title}</h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#cbb894]">{s.text}</p>
-                <p className="mt-6 border-t border-white/10 pt-3 text-[10px] font-bold tracking-[.18em] text-[#a97c46]">{settings.brandName.toUpperCase()} HAZARIBAGH</p>
+                <div className="flex items-center justify-between text-[11px] font-bold tracking-[.2em] text-[#c39a63]"><span>{t("stage", { n: s.n })}</span><span className="h-2 w-2 rounded-full bg-[#8a6a3f]" /></div>
+                <h3 className="font-serif mt-8 text-xl">{s.n}. {lang === "bn" ? s.titleBn : s.title}</h3>
+                <p className="mt-2 text-[13px] leading-relaxed text-[#cbb894]">{lang === "bn" ? s.textBn : s.text}</p>
+                <p className="mt-6 border-t border-white/10 pt-3 text-[10px] font-bold tracking-[.18em] text-[#a97c46]">{settings.brandName.toUpperCase()} · HAZARIBAGH, ZIGATOLA</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <p className="eyebrow">The {settings.brandName} Story</p>
-        <blockquote className="font-serif mt-5 text-2xl italic leading-relaxed md:text-[32px]">“{settings.story}”</blockquote>
+      <section className="mx-auto max-w-[1180px] px-4 py-16">
+        <h2 className="font-serif text-center text-4xl">{t("whyTitle")}</h2>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {why.map(({ icon: Icon, title, text }) => (
+            <article key={title} className="rounded-lg border border-[#291a10]/10 bg-[#f8f3ea] p-6 shadow-sm transition hover:shadow-md">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-[#291a10] text-[#e8d5b5]"><Icon size={19} /></span>
+              <h3 className="font-serif mt-4 text-lg">{title}</h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#7d6a58]">{text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-4 pb-16 text-center">
+        <p className="eyebrow">{t("storyEyebrow", { brand: settings.brandName })}</p>
+        <h2 className="font-serif mt-3 text-3xl leading-snug md:text-4xl">{t("shopStoryTitle")}</h2>
+        <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-[#5d4a36]">{t("shopStoryText")}</p>
+        <blockquote className="font-serif mx-auto mt-8 max-w-2xl text-xl italic leading-relaxed text-[#7a5a2e]">“{settings.story}”</blockquote>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/shop" className="btn-dark px-7 py-3 text-[13px] uppercase">{t("visitShop")}</Link>
+          <a href={`tel:${settings.phone}`} className="btn-outline px-7 py-3 text-[13px] font-bold uppercase">{t("callUs", { phone: settings.phone })}</a>
+          {settings.facebook && <a href={settings.facebook} target="_blank" rel="noreferrer" className="btn-outline px-7 py-3 text-[13px] font-bold uppercase">Facebook</a>}
+        </div>
         <div className="mx-auto mt-10 grid max-w-xl grid-cols-2 divide-x divide-[#291a10]/15 border-t border-[#291a10]/10 pt-6">
-          <div><p className="eyebrow">Workshop Location</p><p className="mt-1 text-sm font-semibold">{settings.address}</p></div>
-          <div><p className="eyebrow">Availability</p><p className="mt-1 text-sm font-semibold">Order anytime online</p></div>
+          <div><p className="eyebrow">{t("workshopLocation")}</p><p className="mt-1 text-sm font-semibold">{settings.address}</p></div>
+          <div><p className="eyebrow">{t("availability")}</p><p className="mt-1 text-sm font-semibold">{settings.hours || t("orderAnytime")}</p></div>
         </div>
       </section>
     </>

@@ -3,7 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { StoreProvider } from "@/components/store";
-import { CartDrawer, ChatBubble, Footer, Header, RequestModal } from "@/components/chrome";
+import { AnnouncementBar, CartDrawer, Footer, Header, PromoPopup, QuickViewModal, RequestModal, WhatsAppButton } from "@/components/chrome";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", style: ["normal", "italic"] });
@@ -17,12 +17,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
   const body = (
     <StoreProvider>
+      <AnnouncementBar />
       <Header />
       <main className="min-h-[70vh]">{children}</main>
       <Footer />
       <CartDrawer />
       <RequestModal />
-      <ChatBubble />
+      <WhatsAppButton />
+      <QuickViewModal />
+      <PromoPopup />
     </StoreProvider>
   );
   return (

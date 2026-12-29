@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowRight, Banknote, Feather, Footprints, MessageCircle, PhoneCall, RefreshCcw, ShieldCheck } from "lucide-react";
 import { useStore } from "@/components/store";
-import { ProductCard, ShoeArt } from "@/components/ui";
+import { ProductCard, ProductImage, ShoeArt } from "@/components/ui";
 import { processStages } from "@/lib/seed";
-import { money } from "@/lib/types";
+import { discountPercent, money } from "@/lib/types";
 import { categoryName, colourName } from "@/lib/i18n";
 
 export default function Home() {
@@ -85,14 +86,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1180px] px-4 pb-16">
-        <p className="eyebrow text-center">{t("handpicked")}</p>
-        <h2 className="font-serif mt-2 text-center text-4xl">{t("featured")}</h2>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((p) => <ProductCard key={p.id} p={p} />)}
-        </div>
-        <div className="mt-8 text-center"><Link href="/shop" className="btn-dark inline-block px-8 py-3 text-[13px] uppercase">{t("viewFull")}</Link></div>
-      </section>
+      <TabbedRails active={active} />
 
       {settings.saleActive && (
         <section className="mx-auto max-w-[1180px] px-4 pb-16">
@@ -168,6 +162,64 @@ export default function Home() {
           <div><p className="eyebrow">{t("availability")}</p><p className="mt-1 text-sm font-semibold">{settings.hours || t("orderAnytime")}</p></div>
         </div>
       </section>
+    </>
+  );
+}
+
+function TabbedRails({ active }: { active: ReturnType<typeof useStore>["products"] }) {
+  const { settings, t } = useStore();
+  const [tab, setTab] = useState<"best" | "new" | "sale">("best");
+  const rails = {
+    best: [...active].sort((a, b) => Number(b.featured) - Number(a.featured) || discountPercent(b) - discountPercent(a)).slice(0, 4),
+    new: [...active].slice(-4).reverse(),
+    sale: active.filter((p) => discountPercent(p) > 0).sort((a, b) => discountPercent(b) - discountPercent(a)).slice(0, 4),
+  };
+  const tabs = [
+    { key: "best" as const, label: t("bestSellers") },
+    { key: "new" as const, label: t("newArrivals") },
+    { key: "sale" as const, label: t("onSaleTab") },
+  ];
+  return (
+    <>
+      <section className="mx-auto max-w-[1180px] px-4 pb-16">
+        <p className="eyebrow text-center">{t("handpicked")}</p>
+        <h2 className="font-serif mt-2 text-center text-4xl">{t("featured")}</h2>
+        <div className="mt-7 flex flex-wrap justify-center gap-2">
+          {tabs.map((x) => (
+            <button key={x.key} onClick={() => setTab(x.key)}
+              className={`rounded-full px-5 py-2.5 text-[13px] font-bold uppercase tracking-wide transition ${tab === x.key ? "bg-[#291a10] text-[#f6f1ea]" : "border border-[#291a10]/25 bg-[#fdfaf4] hover:border-[#291a10]"}`}>
+              {x.label}
+            </button>
+          ))}
+        </div>
+        <div key={tab} className="fade-up mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {rails[tab].map((p) => <ProductCard key={p.id} p={p} />)}
+        </div>
+        <div className="mt-8 text-center"><Link href="/shop" className="btn-dark inline-block px-8 py-3 text-[13px] uppercase">{t("viewFull")}</Link></div>
+      </section>
+      {settings.facebook && (
+        <section className="mx-auto max-w-[1180px] px-4 pb-16">
+          <div className="rounded-xl border border-[#291a10]/10 bg-[#f8f3ea] p-6 shadow-sm md:p-10">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow">Facebook · {settings.brandName}</p>
+                <h2 className="font-serif mt-2 text-3xl md:text-4xl">{t("followTitle")}</h2>
+                <p className="mt-2 max-w-xl text-sm text-[#7d6a58]">{t("followText")}</p>
+              </div>
+              <a href={settings.facebook} target="_blank" rel="noreferrer" className="btn-dark px-6 py-3 text-[12px] uppercase">{t("visitFacebook")}</a>
+            </div>
+            <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {rails.best.map((p) => (
+                <a key={p.id} href={settings.facebook} target="_blank" rel="noreferrer" title={p.name}
+                  className="group relative overflow-hidden rounded-lg shadow-sm transition hover:shadow-lg [&_img]:transition [&_img]:group-hover:scale-105">
+                  <ProductImage p={p} />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1b100a]/85 to-transparent px-3 pb-2.5 pt-8 text-[12px] font-semibold text-[#f6f1ea]">{p.name}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

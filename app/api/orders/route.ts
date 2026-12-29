@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const input = parsed.data;
   const actor = await getActor();
   const db = supabaseAdmin();
-  const number = "AR-" + Date.now().toString(36).toUpperCase();
+  const number = "SS-" + Date.now().toString(36).toUpperCase();
 
   if (!db) {
     // Demo mode: validate + price from server demo catalog, persist in-memory,
@@ -29,8 +29,8 @@ export async function POST(req: Request) {
     for (const item of input.items) {
       const p = state.products.find((x) => x.id === item.productId && x.active);
       if (!p) return NextResponse.json({ error: `Product not available: ${item.name}` }, { status: 409 });
-      const v = p.variants.find((x) => String(x.size) === String(item.size));
-      if (!v || v.stock < item.qty) return NextResponse.json({ error: `${p.name} size ${item.size} is out of stock.` }, { status: 409 });
+      const v = p.variants.find((x) => String(x.size) === String(item.size) && x.colour === item.colour);
+      if (!v || v.stock < item.qty) return NextResponse.json({ error: `দুঃখিত, ${p.name} (${item.colour}, size ${item.size}) এখন স্টকে নেই — অন্য সাইজ বা রঙ দেখুন।` }, { status: 409 });
       v.stock -= item.qty;
       subtotal += p.price * item.qty;
       items.push({ productId: p.id, name: p.name, size: String(item.size), colour: item.colour, qty: item.qty, price: p.price });
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
         // Roll back stock taken above — order is not placed.
         for (const item of input.items) {
           const p = state.products.find((x) => x.id === item.productId);
-          const v = p?.variants.find((x) => String(x.size) === String(item.size));
+          const v = p?.variants.find((x) => String(x.size) === String(item.size) && x.colour === item.colour);
           if (v) v.stock += item.qty;
         }
         return NextResponse.json({ error: res.error }, { status: 400 });

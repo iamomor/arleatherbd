@@ -80,6 +80,33 @@ export default function AdminSettings() {
           </div>
         </div>
         <div className="border-t border-[#291a10]/10 pt-4 sm:col-span-2">
+          <h2 className="font-serif text-xl">Announcement Bar</h2>
+          <label className="mt-2 flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.announcementActive} onChange={(e) => setForm({ ...form, announcementActive: e.target.checked })} />
+            Show rotating announcement bar at the very top
+          </label>
+          <p className="mt-1 text-sm text-[#7d6a58]">One message per line — they rotate every few seconds.</p>
+        </div>
+        <div className="sm:col-span-2">{field("Announcement Messages (English, one per line)", "announcementMessages", true)}</div>
+        <div className="sm:col-span-2">{field("Announcement Messages (Bangla, one per line)", "announcementMessagesBn", true)}</div>
+
+        <div className="border-t border-[#291a10]/10 pt-4 sm:col-span-2">
+          <h2 className="font-serif text-xl">Landing Promo Popup</h2>
+          <label className="mt-2 flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.popupActive} onChange={(e) => setForm({ ...form, popupActive: e.target.checked })} />
+            Show promo poster popup (once per day per visitor, never on admin/checkout)
+          </label>
+        </div>
+        {field("Popup Title", "popupTitle")}
+        {field("Popup Title (Bangla)", "popupTitleBn")}
+        <div className="sm:col-span-2">{field("Popup Subtitle", "popupSubtitle", true)}</div>
+        <div className="sm:col-span-2">{field("Popup Subtitle (Bangla)", "popupSubtitleBn", true)}</div>
+        {field("Popup Discount Text", "popupDiscountText")}
+        {field("Popup Image URL (optional)", "popupImageUrl")}
+        {field("Popup Button Label", "popupButtonLabel")}
+        {field("Popup Button Link", "popupButtonLink")}
+
+        <div className="border-t border-[#291a10]/10 pt-4 sm:col-span-2">
           <h2 className="font-serif text-xl">Policy Pages</h2>
           <p className="mt-1 text-sm text-[#7d6a58]">Leave blank to use the built-in English/Bangla text. Fill a box to override that page (paragraphs separated by a blank line). {"{brand}"}, {"{phone}"}, {"{inside}"}, {"{outside}"} are filled automatically.</p>
         </div>

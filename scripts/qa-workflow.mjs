@@ -34,13 +34,14 @@ const customer = {
 // ---- 1. Routes as a normal visitor ----
 for (const path of ["/", "/shop", "/categories", "/size-guide", "/about", "/contact",
   "/cart", "/checkout", "/sign-in", "/sign-up", "/account/orders",
-  "/track", "/admin", "/admin/products", "/admin/categories", "/admin/orders", "/admin/customers", "/admin/promos", "/admin/settings"]) {
+  "/track", "/terms", "/privacy", "/refund", "/delivery", "/sitemap.xml", "/robots.txt", "/admin", "/admin/products", "/admin/categories", "/admin/orders", "/admin/customers", "/admin/promos", "/admin/settings"]) {
   const r = await req(path);
   check(`GET ${path} -> 200`, r.status === 200, `got ${r.status}`);
 }
 const home = await req("/");
 check("Home shows sale poster", /Eid Collection Sale|Up to 30% Off/.test(home.text));
-check("Home shows AR Leather brand", /AR Leather|LEATHER/.test(home.text));
+check("Home shows Salma Signature brand", /Salma Signature|SALMA/.test(home.text));
+check("Home has no old AR Leather brand", !/AR Leather/.test(home.text));
 const signin = await req("/sign-in");
 check("Sign-in renders (demo notice or Clerk)", /Sign In|Demo mode|Clerk/.test(signin.text));
 
@@ -63,7 +64,11 @@ check("Filter category=Men's Shoes includes Formal/Boots/Loafers/Slides",
 const priced = filterProducts(products, { minPrice: 1000, maxPrice: 2000, groupOf });
 check("Filter price 1000-2000", priced.length > 0 && priced.every((p) => p.price >= 1000 && p.price <= 2000), `n=${priced.length}`);
 const black = filterProducts(products, { colour: "Black", groupOf });
-check("Filter colour=Black", black.length > 0 && black.every((p) => p.colour === "Black"), `n=${black.length}`);
+check("Filter colour=Black (incl. variant colours)", black.length > 0 &&
+  black.every((p) => p.colour === "Black" || p.variants.some((v) => v.colour === "Black")), `n=${black.length}`);
+check("Filter colour=Black finds multi-colour Derby", black.some((p) => p.slug === "derby-tan"));
+const maroon = filterProducts(products, { colour: "Maroon", groupOf });
+check("Filter colour=Maroon finds tote variant", maroon.some((p) => p.slug === "leather-tote-cognac"), `n=${maroon.length}`);
 const inStock = filterProducts(products, { availability: "in", groupOf });
 check("Filter in-stock excludes sold-out", inStock.every((p) => p.variants.some((v) => v.stock > 0)) && !inStock.some((p) => p.slug === "crossbody-bag-tan"));
 const outStock = filterProducts(products, { availability: "out", groupOf });
@@ -245,6 +250,50 @@ check("Admin order carries division/area/postcode/altPhone/promo",
   fullOrder?.division === "Dhaka" && fullOrder?.area === "Dhanmondi" &&
   fullOrder?.postcode === "1205" && fullOrder?.altPhone === "01812345678" &&
   fullOrder?.promoCode === "WELCOME10" && fullOrder?.discount === 345);
+
+// ---- 8. Colour x size variants + BN + policy pages ----
+const derby = products.find((p) => p.slug === "derby-tan");
+check("Derby has 3 colours with per-colour stock",
+  new Set(derby.variants.map((v) => v.colour)).size === 3 &&
+  derby.variants.some((v) => v.colour === "Black" && v.size === "41" && v.stock === 0) &&
+  derby.variants.some((v) => v.colour === "Tan" && v.size === "41" && v.stock > 0));
+// Black 41 is sold out even though Tan 41 is in stock -> colour-aware rejection
+const colourOos = await post("/api/orders", {
+  ...customer, source: "checkout",
+  items: [{ productId: derby.id, name: derby.name, size: "41", colour: "Black", qty: 1, price: derby.price }],
+});
+check("Order Black size 41 (sold out colour) rejected 409", colourOos.status === 409, `status=${colourOos.status}`);
+const colourOk = await post("/api/orders", {
+  ...customer, source: "checkout",
+  items: [{ productId: derby.id, name: derby.name, size: "42", colour: "Black", qty: 1, price: derby.price }],
+});
+check("Order Black size 42 (in stock colour) succeeds", colourOk.status === 200 && Boolean(colourOk.json?.number),
+  `status=${colourOk.status} ${JSON.stringify(colourOk.json)}`);
+check("New order numbers use SS- prefix", /^SS-/.test(colourOk.json?.number || ""));
+const bootAfterColour = await req("/api/bootstrap");
+const derbyAfter = bootAfterColour.json.products.find((p) => p.slug === "derby-tan");
+check("Stock decremented from Black 42 only, Tan 42 untouched",
+  derbyAfter.variants.find((v) => v.colour === "Black" && v.size === "42").stock ===
+    derby.variants.find((v) => v.colour === "Black" && v.size === "42").stock - 1 &&
+  derbyAfter.variants.find((v) => v.colour === "Tan" && v.size === "42").stock ===
+    derby.variants.find((v) => v.colour === "Tan" && v.size === "42").stock);
+check("Bootstrap settings brand is Salma Signature",
+  bootAfterColour.json.settings.brandName === "Salma Signature" &&
+  /Zigatola/.test(bootAfterColour.json.settings.address || "") &&
+  /facebook\.com/.test(bootAfterColour.json.settings.facebook || ""));
+for (const path of ["/terms", "/privacy", "/refund", "/delivery"]) {
+  const r = await req(path);
+  check(`Policy ${path} renders brand text`, r.status === 200 && /Salma Signature/.test(r.text), `status=${r.status}`);
+}
+// BN dictionary presence: client strings ship in JS chunks referenced by home.
+const chunkUrls = [...home.text.matchAll(/src="(\/[^"]+\.js)"/g)].map((m) => m[1]);
+let bnFound = /কার্ট|অর্ডার করুন/.test(home.text);
+for (const u of chunkUrls) {
+  if (bnFound) break;
+  const c = await req(u);
+  if (/কার্টে যোগ করুন/.test(c.text) && /এই সাইজটি এখন স্টকে নেই/.test(c.text)) bnFound = true;
+}
+check("BN dictionary shipped (cart + size-unavailable strings)", bnFound, `chunks=${chunkUrls.length}`);
 
 // Auth surface
 const me = await req("/api/me");

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { clerkOn, useStore } from "@/components/store";
-import { PageHead } from "@/components/ui";
+import { OrderTimeline, PageHead, orderAddressLine } from "@/components/ui";
 import { money, type Order } from "@/lib/types";
 
 export default function MyOrders() {
@@ -25,8 +25,11 @@ export default function MyOrders() {
               <span className="rounded-full bg-[#291a10] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#e8d5b5]">{o.status}</span>
             </div>
             <p className="mt-1 text-xs text-[#7d6a58]">{new Date(o.createdAt).toLocaleString()} · {o.payment}</p>
+            <OrderTimeline status={o.status} />
             {o.items.map((i, idx) => <p key={idx} className="mt-2 flex justify-between text-sm"><span>{i.name} · Size {i.size} × {i.qty}</span><span>{money(i.price * i.qty)}</span></p>)}
+            {Boolean(o.discount) && <p className="mt-2 flex justify-between text-sm font-semibold text-[#5a6b2a]"><span>Promo{o.promoCode ? ` (${o.promoCode})` : ""}</span><span>−{money(o.discount || 0)}</span></p>}
             <p className="mt-3 flex justify-between border-t border-[#291a10]/10 pt-2 font-bold"><span>Total incl. delivery</span><span>{money(o.total)}</span></p>
+            <p className="mt-2 text-sm text-[#7d6a58]">{o.customerName} · {o.phone} — {orderAddressLine(o)}</p>
           </article>
         ))}
       </section>

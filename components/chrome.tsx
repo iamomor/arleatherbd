@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { ArrowRight, CheckCircle2, Camera, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
 import { Show, UserButton } from "@clerk/nextjs";
 import { clerkOn, useStore } from "./store";
-import { ShoeArt } from "./ui";
-import { districts } from "@/lib/seed";
+import { DeliveryFields, ShoeArt } from "./ui";
+
 import { money, type Order, type Product } from "@/lib/types";
 
 export function Logo({ light = false }: { light?: boolean }) {
@@ -95,6 +95,7 @@ export function Footer() {
         <div><h4 className="eyebrow">Help</h4>
           <Link href="/size-guide" className="mt-2 block text-sm">Size Guide</Link>
           <Link href="/account/orders" className="mt-2 block text-sm">My Orders</Link>
+          <Link href="/track" className="mt-2 block text-sm">Track Order</Link>
           <Link href="/about" className="mt-2 block text-sm">About</Link>
           <Link href="/admin" className="mt-2 block text-sm">Admin Panel</Link>
         </div>
@@ -183,8 +184,11 @@ export function RequestModal() {
     const f = new FormData(e.currentTarget);
     const payload = {
       customerName: String(f.get("name") || ""), phone: String(f.get("phone") || ""),
-      email: String(f.get("email") || ""), district: String(f.get("district") || "Dhaka"),
-      address: String(f.get("address") || ""), notes: String(f.get("notes") || ""),
+      altPhone: String(f.get("altPhone") || ""),
+      email: String(f.get("email") || ""), division: String(f.get("division") || ""),
+      district: String(f.get("district") || "Dhaka"), area: String(f.get("area") || ""),
+      address: String(f.get("address") || ""), postcode: String(f.get("postcode") || ""),
+      notes: String(f.get("notes") || ""),
       payment: String(f.get("payment") || "Cash on Delivery"), consent: f.get("consent") === "on",
       source: "request" as const,
       items: [{ productId: p!.id, name: p!.name, size, colour: p!.colour, qty, price: p!.price }],
@@ -195,8 +199,13 @@ export function RequestModal() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Could not submit. Check the form and try again.");
       const delivery = payload.district === "Dhaka" ? settings.deliveryInside : settings.deliveryOutside;
-      const order: Order = { id: d.id, number: d.number, ...payload, email: payload.email || undefined, notes: payload.notes || undefined,
-        subtotal: p!.price * qty, delivery, total: p!.price * qty + delivery, status: "pending", createdAt: new Date().toISOString() };
+      const order: Order = { id: d.id, number: d.number, ...payload, email: payload.email || undefined,
+        altPhone: payload.altPhone || undefined, division: payload.division || undefined,
+        area: payload.area || undefined, postcode: payload.postcode || undefined,
+        notes: payload.notes || undefined,
+        subtotal: d.subtotal ?? p!.price * qty, discount: d.discount ?? 0,
+        delivery: d.delivery ?? delivery, total: d.total ?? p!.price * qty + delivery,
+        status: "pending", createdAt: new Date().toISOString() };
       setOrders([order, ...orders]); if (d.notification) addNotification(d.notification); setDone(d.number);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); }
     setBusy(false);
@@ -246,16 +255,7 @@ export function RequestModal() {
               </div>
             </div>
             <h3 className="mt-7 text-[12px] font-bold tracking-[.14em]">CUSTOMER & DELIVERY INFORMATION</h3>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <div><label className="label">Full Name *</label><input name="name" required className="input" placeholder="e.g. Raiyan Mahamud" /></div>
-              <div><label className="label">Phone Number *</label><input name="phone" required className="input" placeholder="01XXXXXXXXX or +8801XXXXXXXXX" />
-              <p className="mt-1 text-[11px] text-[#7d6a58]">We will call this number to verify and confirm your order details.</p></div>
-            </div>
-            <div className="mt-4"><label className="label">Email Address (Optional)</label><input name="email" type="email" className="input" placeholder="you@example.com" /></div>
-            <div className="mt-4"><label className="label">Delivery District *</label>
-              <select name="district" className="input">{districts.map((d) => <option key={d}>{d}</option>)}</select></div>
-            <div className="mt-4"><label className="label">Full Street Address *</label><input name="address" required className="input" placeholder="House/Holding, Road, Area, Thana/Post Code" /></div>
-            <div className="mt-4"><label className="label">Notes</label><textarea name="notes" className="input" rows={2} placeholder="Anything we should know?" /></div>
+            <DeliveryFields />
             <div className="mt-4 space-y-2 text-sm">
               <label className="flex gap-2"><input type="radio" name="payment" value="Cash on Delivery" defaultChecked /> Cash on Delivery</label>
               <label className="flex gap-2"><input type="radio" name="payment" value="Confirm by phone first" /> Confirm by phone first</label>

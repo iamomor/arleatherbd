@@ -65,3 +65,71 @@ export function PageHead({ eyebrow, title, sub }: { eyebrow: string; title: stri
     </div>
   );
 }
+
+import { useState } from "react";
+import { divisions, districts } from "@/lib/seed";
+import type { Order } from "@/lib/types";
+
+/** Customer + delivery fields shared by Checkout and Request Order.
+ *  Field names match the order API: name, phone, altPhone, email,
+ *  division, district, area, address, postcode, notes. */
+export function DeliveryFields({ district, setDistrict }: {
+  district?: string; setDistrict?: (d: string) => void;
+}) {
+  const [division, setDivision] = useState("Dhaka");
+  return (
+    <>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div><label className="label">Full Name *</label><input name="name" required className="input" placeholder="e.g. Raiyan Mahamud" /></div>
+        <div><label className="label">Phone Number *</label><input name="phone" required className="input" placeholder="01XXXXXXXXX" inputMode="tel" />
+          <p className="mt-1 text-[11px] text-[#7d6a58]">We will call this number to confirm and deliver your order.</p></div>
+        <div><label className="label">Alternate Phone (Optional)</label><input name="altPhone" className="input" placeholder="01XXXXXXXXX" inputMode="tel" /></div>
+        <div><label className="label">Email (Optional)</label><input name="email" type="email" className="input" placeholder="you@example.com" /></div>
+        <div><label className="label">Division *</label>
+          <select name="division" value={division} onChange={(e) => setDivision(e.target.value)} className="input">
+            {divisions.map((d) => <option key={d}>{d}</option>)}
+          </select></div>
+        <div><label className="label">District *</label>
+          {setDistrict
+            ? <select name="district" value={district} onChange={(e) => setDistrict(e.target.value)} className="input">{districts.map((d) => <option key={d}>{d}</option>)}</select>
+            : <select name="district" className="input">{districts.map((d) => <option key={d}>{d}</option>)}</select>}
+        </div>
+        <div><label className="label">Area / Upazila / Thana *</label><input name="area" required className="input" placeholder="e.g. Dhanmondi / Mirpur / Sadar" /></div>
+        <div><label className="label">Postcode (Optional)</label><input name="postcode" className="input" placeholder="e.g. 1205" inputMode="numeric" maxLength={4} /></div>
+      </div>
+      <div className="mt-4"><label className="label">Full Address (House / Road) *</label>
+        <input name="address" required className="input" placeholder="House/Holding no., Road no., Block/Sector" /></div>
+      <div className="mt-4"><label className="label">Order Notes (Optional)</label>
+        <textarea name="notes" rows={2} className="input" placeholder="Anything we should know? Delivery time, landmark…" /></div>
+    </>
+  );
+}
+
+export const orderAddressLine = (o: Order) =>
+  [o.address, o.area, o.district, o.division ? `${o.division} Division` : "", o.postcode]
+    .filter(Boolean).join(", ");
+
+const timelineSteps = [
+  { key: "pending", label: "Order Placed", sub: "We will call to confirm" },
+  { key: "confirmed", label: "Confirmed", sub: "Preparing your order" },
+  { key: "shipped", label: "On the Way", sub: "Handed to delivery" },
+  { key: "delivered", label: "Delivered", sub: "Pay cash on delivery" },
+] as const;
+
+export function OrderTimeline({ status }: { status: Order["status"] }) {
+  if (status === "cancelled")
+    return <p className="mt-3 rounded bg-red-100 px-3 py-2 text-sm font-semibold text-red-900">This order was cancelled. Call us if this is a mistake.</p>;
+  const idx = timelineSteps.findIndex((s) => s.key === status);
+  return (
+    <ol className="mt-4 flex items-start">
+      {timelineSteps.map((s, i) => (
+        <li key={s.key} className="relative flex-1 text-center">
+          {i > 0 && <span className={`absolute left-[-50%] top-3 h-0.5 w-full ${i <= idx ? "bg-[#7a5a2e]" : "bg-[#291a10]/15"}`} />}
+          <span className={`relative z-10 mx-auto grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold ${i <= idx ? "bg-[#291a10] text-[#e8d5b5]" : "bg-[#e8dcc8] text-[#7d6a58]"}`}>{i <= idx ? "✓" : i + 1}</span>
+          <span className={`mt-1 block text-[11px] font-bold uppercase tracking-wide ${i <= idx ? "text-[#291a10]" : "text-[#7d6a58]"}`}>{s.label}</span>
+          <span className="block text-[10px] text-[#7d6a58]">{s.sub}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}

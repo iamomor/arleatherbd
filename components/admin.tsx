@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, FolderTree, LayoutDashboard, Package, Settings as SettingsIcon, ShoppingCart, Users, X } from "lucide-react";
+import { Bell, FolderTree, LayoutDashboard, Package, Settings as SettingsIcon, ShoppingCart, TicketPercent, Users, X } from "lucide-react";
 import { useStore } from "./store";
 
 export async function adminAction(body: Record<string, unknown>) {
@@ -18,6 +18,7 @@ const links = [
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/promos", label: "Promo Codes", icon: TicketPercent },
   { href: "/admin/settings", label: "Content & Settings", icon: SettingsIcon },
 ];
 

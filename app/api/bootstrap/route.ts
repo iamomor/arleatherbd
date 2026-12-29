@@ -46,7 +46,7 @@ export async function GET() {
         colourHex: p.colour_hex || "#3a2417", description: p.description || "", details: p.details || "",
         imageUrl: p.image_url || null, featured: p.featured, active: p.active,
         variants: (variants || []).filter((v) => v.product_id === p.id)
-          .map((v) => ({ id: v.id, size: String(v.size), colour: v.colour, stock: v.stock })),
+          .map((v) => ({ id: v.id, size: String(v.size), colour: v.colour, colourHex: v.colour_hex || p.colour_hex || "#3a2417", stock: v.stock })),
       })),
     });
   } catch {

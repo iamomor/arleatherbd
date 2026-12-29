@@ -5,9 +5,10 @@ import { CheckCircle2 } from "lucide-react";
 import { useStore } from "@/components/store";
 import { DeliveryFields, PageHead } from "@/components/ui";
 import { money, type Order } from "@/lib/types";
+import { colourName } from "@/lib/i18n";
 
 export default function Checkout() {
-  const { cart, products, settings, clearCart, orders, setOrders, addNotification } = useStore();
+  const { cart, products, settings, clearCart, orders, setOrders, addNotification, t, lang } = useStore();
   const [district, setDistrict] = useState("Dhaka");
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -23,15 +24,15 @@ export default function Checkout() {
   async function applyPromo() {
     setPromoMsg("");
     const code = promoInput.trim().toUpperCase();
-    if (!code) { setPromoMsg("Enter a promo code."); return; }
+    if (!code) { setPromoMsg(t("enterPromo")); return; }
     try {
       const r = await fetch("/api/promo", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, subtotal, items: lines.map(({ c, p }) => ({ productId: p!.id, qty: c.qty })) }) });
       const d = await r.json();
-      if (!r.ok) { setPromo(null); throw new Error(d.error || "Promo code not valid."); }
+      if (!r.ok) { setPromo(null); throw new Error(d.error || t("promoNotValid")); }
       setPromo({ code: d.code, discount: d.discount });
-      setPromoMsg(`Promo applied — you save ${money(d.discount)}.`);
-    } catch (err) { setPromoMsg(err instanceof Error ? err.message : "Promo code not valid."); }
+      setPromoMsg(t("promoApplied", { amount: money(d.discount) }));
+    } catch (err) { setPromoMsg(err instanceof Error ? err.message : t("promoNotValid")); }
   }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -51,7 +52,7 @@ export default function Checkout() {
     try {
       const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Could not place order.");
+      if (!r.ok) throw new Error(d.error || t("couldNotOrder"));
       const order: Order = { id: d.id, number: d.number, ...payload, email: payload.email || undefined,
         altPhone: payload.altPhone || undefined, division: payload.division || undefined,
         area: payload.area || undefined, postcode: payload.postcode || undefined,
@@ -60,64 +61,64 @@ export default function Checkout() {
         delivery: d.delivery ?? delivery, total: d.total ?? subtotal - discount + delivery,
         status: "pending", createdAt: new Date().toISOString() };
       setOrders([order, ...orders]); if (d.notification) addNotification(d.notification); clearCart(); setDone(d.number);
-    } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); }
+    } catch (err) { setError(err instanceof Error ? err.message : t("somethingWrong")); }
     setBusy(false);
   }
 
   if (done) return (
     <section className="mx-auto max-w-2xl px-4 py-20 text-center">
       <CheckCircle2 className="mx-auto text-[#7a5a2e]" size={56} />
-      <h1 className="font-serif mt-4 text-4xl">Order placed</h1>
-      <p className="mt-3 text-[#7d6a58]">Order number <b className="text-[#291a10]">{done}</b>. We will call to confirm, then dispatch. Pay cash when your order arrives.</p>
-      <p className="mt-2 text-sm text-[#7d6a58]">Track it anytime with your order number + phone.</p>
+      <h1 className="font-serif mt-4 text-4xl">{t("orderPlaced")}</h1>
+      <p className="mt-3 text-[#7d6a58]">{t("orderPlacedText", { number: done })}</p>
+      <p className="mt-2 text-sm text-[#7d6a58]">{t("trackAnytime")}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link href="/track" className="btn-dark px-8 py-3 text-sm uppercase">Track Order</Link>
-        <Link href="/shop" className="btn-outline px-8 py-3 text-sm uppercase">Continue Shopping</Link>
+        <Link href="/track" className="btn-dark px-8 py-3 text-sm uppercase">{t("trackOrder")}</Link>
+        <Link href="/shop" className="btn-outline px-8 py-3 text-sm uppercase">{t("continueShopping")}</Link>
       </div>
     </section>
   );
   if (lines.length === 0) return (
     <section className="mx-auto max-w-2xl px-4 py-20 text-center">
-      <h1 className="font-serif text-3xl">Your cart is empty</h1>
-      <Link href="/shop" className="btn-dark mt-6 inline-block px-8 py-3 text-sm uppercase">Shop Collection</Link>
+      <h1 className="font-serif text-3xl">{t("cartEmptyTitle")}</h1>
+      <Link href="/shop" className="btn-dark mt-6 inline-block px-8 py-3 text-sm uppercase">{t("explore")}</Link>
     </section>
   );
   return (
     <>
-      <PageHead eyebrow="Cash on Delivery" title="Checkout" sub="Guest checkout — no account needed. We call to confirm before dispatch." />
+      <PageHead eyebrow={t("checkoutEyebrow")} title={t("checkout")} sub={t("checkoutSub")} />
       <form onSubmit={submit} className="mx-auto grid max-w-[1000px] gap-6 px-4 pb-16 lg:grid-cols-[1fr_360px]">
         <div className="rounded-lg border border-[#291a10]/10 bg-[#f8f3ea] p-6">
-          <h2 className="font-serif text-xl">Customer & Delivery Information</h2>
+          <h2 className="font-serif text-xl">{t("customerDeliveryInfo")}</h2>
           <DeliveryFields district={district} setDistrict={setDistrict} />
           <div className="mt-4 space-y-2 text-sm">
-            <label className="flex gap-2"><input type="radio" name="payment" value="Cash on Delivery" defaultChecked /> Cash on Delivery</label>
-            <label className="flex gap-2"><input type="radio" name="payment" value="Confirm by phone first" /> Confirm by phone first</label>
-            <label className="flex gap-2"><input type="checkbox" name="consent" required /> I agree to be contacted about this order. *</label>
+            <label className="flex gap-2"><input type="radio" name="payment" value="Cash on Delivery" defaultChecked /> {t("cod")}</label>
+            <label className="flex gap-2"><input type="radio" name="payment" value="Confirm by phone first" /> {t("confirmByPhone")}</label>
+            <label className="flex gap-2"><input type="checkbox" name="consent" required /> {t("consent")}</label>
           </div>
           {error && <p className="mt-3 rounded bg-red-100 px-3 py-2 text-sm text-red-900">{error}</p>}
         </div>
         <aside className="h-fit rounded-lg border border-[#291a10]/10 bg-[#f8f3ea] p-6">
-          <h2 className="font-serif text-xl">Order Summary</h2>
+          <h2 className="font-serif text-xl">{t("orderSummary")}</h2>
           {lines.map(({ c, p }, i) => (
-            <p key={i} className="mt-3 flex justify-between text-sm"><span>{p!.name} · {c.size} × {c.qty}</span><b>{money(p!.price * c.qty)}</b></p>
+            <p key={i} className="mt-3 flex justify-between text-sm"><span>{p!.name} · {colourName(lang, c.colour)} · {t("sizeWord")} {c.size} × {c.qty}</span><b>{money(p!.price * c.qty)}</b></p>
           ))}
           <div className="mt-4 border-t border-[#291a10]/10 pt-3">
-            <label className="label">Promo Code</label>
+            <label className="label">{t("promoCode")}</label>
             <div className="flex gap-2">
               <input value={promoInput} onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                 placeholder="e.g. WELCOME10" className="input flex-1 uppercase" />
-              <button type="button" onClick={applyPromo} className="btn-dark px-4 text-[12px] uppercase">Apply</button>
+              <button type="button" onClick={applyPromo} className="btn-dark px-4 text-[12px] uppercase">{t("apply")}</button>
             </div>
             {promoMsg && <p className={`mt-1.5 text-xs ${promo ? "font-semibold text-[#5a6b2a]" : "text-red-800"}`}>{promoMsg}</p>}
-            {promo && <button type="button" onClick={() => { setPromo(null); setPromoInput(""); setPromoMsg(""); }} className="mt-1 text-xs underline">Remove {promo.code}</button>}
+            {promo && <button type="button" onClick={() => { setPromo(null); setPromoInput(""); setPromoMsg(""); }} className="mt-1 text-xs underline">{t("removePromo", { code: promo.code })}</button>}
           </div>
           <div className="mt-4 border-t border-[#291a10]/10 pt-3 text-sm">
-            <p className="flex justify-between"><span>Subtotal</span><span>{money(subtotal)}</span></p>
-            {discount > 0 && <p className="mt-1 flex justify-between font-semibold text-[#5a6b2a]"><span>Promo ({promo?.code})</span><span>−{money(discount)}</span></p>}
-            <p className="mt-1 flex justify-between"><span>Delivery ({district})</span><span>{money(delivery)}</span></p>
-            <p className="mt-2 flex justify-between text-base font-bold"><span>Total (COD)</span><span>{money(subtotal - discount + delivery)}</span></p>
+            <p className="flex justify-between"><span>{t("subtotal")}</span><span>{money(subtotal)}</span></p>
+            {discount > 0 && <p className="mt-1 flex justify-between font-semibold text-[#5a6b2a]"><span>{t("promoWord")} ({promo?.code})</span><span>−{money(discount)}</span></p>}
+            <p className="mt-1 flex justify-between"><span>{t("deliveryWord")} ({district})</span><span>{money(delivery)}</span></p>
+            <p className="mt-2 flex justify-between text-base font-bold"><span>{t("totalCod")}</span><span>{money(subtotal - discount + delivery)}</span></p>
           </div>
-          <button disabled={busy} className="btn-dark mt-5 w-full py-3.5 text-sm uppercase disabled:opacity-50">{busy ? "Placing..." : "Place Order"}</button>
+          <button disabled={busy} className="btn-dark mt-5 w-full py-3.5 text-sm uppercase disabled:opacity-50">{busy ? t("placing") : t("placeOrder")}</button>
         </aside>
       </form>
     </>

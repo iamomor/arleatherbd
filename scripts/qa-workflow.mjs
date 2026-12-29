@@ -25,15 +25,16 @@ const post = (path, body) => req(path, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
 });
 const customer = {
-  customerName: "QA Tester", phone: "01712345678", email: "qa@example.com",
-  district: "Dhaka", address: "House 1, Road 2, Dhanmondi, Dhaka", notes: "QA order",
+  customerName: "QA Tester", phone: "01712345678", altPhone: "01812345678",
+  email: "qa@example.com", division: "Dhaka", district: "Dhaka", area: "Dhanmondi",
+  address: "House 1, Road 2", postcode: "1205", notes: "QA order",
   payment: "Cash on Delivery", consent: true,
 };
 
 // ---- 1. Routes as a normal visitor ----
 for (const path of ["/", "/shop", "/categories", "/size-guide", "/about", "/contact",
   "/cart", "/checkout", "/sign-in", "/sign-up", "/account/orders",
-  "/admin", "/admin/products", "/admin/categories", "/admin/orders", "/admin/customers", "/admin/settings"]) {
+  "/track", "/admin", "/admin/products", "/admin/categories", "/admin/orders", "/admin/customers", "/admin/promos", "/admin/settings"]) {
   const r = await req(path);
   check(`GET ${path} -> 200`, r.status === 200, `got ${r.status}`);
 }
@@ -180,6 +181,70 @@ const markRes = await post("/api/admin", { action: "markNotificationsRead" });
 check("Mark notifications read", markRes.status === 200 && markRes.json?.ok);
 const notifAfter = await req("/api/notifications");
 check("Unread count cleared", notifAfter.json?.unread === 0, `unread=${notifAfter.json?.unread}`);
+
+// ---- 7. Promo codes + tracking + full checkout fields ----
+const promoOk = await post("/api/promo", { code: "welcome10", items: [pick("oxford-noir", "42", 1)] });
+check("Promo WELCOME10 preview: 10% of 4250 = 425", promoOk.status === 200 && promoOk.json?.discount === 425,
+  JSON.stringify(promoOk.json));
+const promoBad = await post("/api/promo", { code: "NOPE123", subtotal: 5000 });
+check("Invalid promo rejected 400", promoBad.status === 400, `status=${promoBad.status}`);
+
+const promoOrder = await post("/api/orders", {
+  ...customer, source: "checkout", promoCode: "WELCOME10",
+  items: [pick("penny-loafer-chestnut", "42", 1)],
+});
+check("Order with promo succeeds", promoOrder.status === 200 && Boolean(promoOrder.json?.number),
+  `status=${promoOrder.status} ${JSON.stringify(promoOrder.json)}`);
+check("Promo discount server-applied (3450-345+70=3175)",
+  promoOrder.json?.discount === 345 && promoOrder.json?.total === 3175,
+  `discount=${promoOrder.json?.discount} total=${promoOrder.json?.total}`);
+const promoNumber = promoOrder.json?.number;
+
+const promoOrderBad = await post("/api/orders", {
+  ...customer, source: "checkout", promoCode: "FAKECODE",
+  items: [pick("penny-loafer-chestnut", "41", 1)],
+});
+check("Order with fake promo rejected 400 (no order placed)", promoOrderBad.status === 400,
+  `status=${promoOrderBad.status}`);
+
+const adminPromos = await req("/api/admin");
+const welcome = adminPromos.json?.promos?.find((x) => x.code === "WELCOME10");
+check("Admin promo list shows WELCOME10, usage incremented",
+  adminPromos.status === 200 && welcome && welcome.usedCount >= 1, JSON.stringify(welcome));
+
+const qaPromo = await post("/api/admin", { action: "savePromo", promo: {
+  code: "QA500", type: "fixed", value: 500, minOrder: 10000, active: true } });
+check("Admin create promo QA500", qaPromo.status === 200 && qaPromo.json?.ok, JSON.stringify(qaPromo.json));
+const qaPromoMin = await post("/api/promo", { code: "QA500", subtotal: 5000 });
+check("Promo min-order enforced", qaPromoMin.status === 400, `status=${qaPromoMin.status}`);
+const qaPromoDel = await post("/api/admin", { action: "deletePromo", id: qaPromo.json?.id });
+check("Admin delete promo", qaPromoDel.status === 200 && qaPromoDel.json?.ok);
+
+// Tracking: correct phone (both formats), wrong phone leaks nothing
+const trackOk = await post("/api/track", { number: promoNumber, phone: "01712345678" });
+check("Track order with correct phone", trackOk.status === 200 && trackOk.json?.order?.number === promoNumber,
+  `status=${trackOk.status}`);
+check("Tracked order shows promo + address fields",
+  trackOk.json?.order?.promoCode === "WELCOME10" && trackOk.json?.order?.area === "Dhanmondi" &&
+  trackOk.json?.order?.division === "Dhaka" && trackOk.json?.order?.postcode === "1205" &&
+  trackOk.json?.order?.altPhone === "01812345678");
+const trackIntl = await post("/api/track", { number: promoNumber, phone: "+8801712345678" });
+check("Track accepts +880 phone format", trackIntl.status === 200);
+const trackWrong = await post("/api/track", { number: promoNumber, phone: "01999999999" });
+check("Track with wrong phone -> 404, no leak", trackWrong.status === 404 && !trackWrong.json?.order);
+
+// Admin status change reflects in tracking
+await post("/api/admin", { action: "orderStatus", id: promoNumber, status: "shipped" });
+const trackShipped = await post("/api/track", { number: promoNumber, phone: "01712345678" });
+check("Admin status shipped reflected in tracking", trackShipped.json?.order?.status === "shipped");
+
+// Full fields persisted for admin
+const ordersFull = await req("/api/orders");
+const fullOrder = ordersFull.json?.orders?.find((o) => o.number === promoNumber);
+check("Admin order carries division/area/postcode/altPhone/promo",
+  fullOrder?.division === "Dhaka" && fullOrder?.area === "Dhanmondi" &&
+  fullOrder?.postcode === "1205" && fullOrder?.altPhone === "01812345678" &&
+  fullOrder?.promoCode === "WELCOME10" && fullOrder?.discount === 345);
 
 // Auth surface
 const me = await req("/api/me");

@@ -119,7 +119,7 @@ export async function POST(req: Request) {
       if (error) throw error;
       await db.from("product_variants").delete().eq("product_id", data.id);
       const { error: ve } = await db.from("product_variants").insert(
-        p.variants.map((v) => ({ product_id: data.id, size: String(v.size), colour: v.colour, stock: v.stock })),
+        p.variants.map((v) => ({ product_id: data.id, size: String(v.size), colour: v.colour, colour_hex: v.colourHex || p.colourHex, stock: v.stock })),
       );
       if (ve) throw ve;
       return NextResponse.json({ ok: true, id: data.id });

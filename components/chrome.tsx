@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, Camera, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, CheckCircle2, Camera, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, TrendingUp, X } from "lucide-react";
 import { Show, UserButton } from "@clerk/nextjs";
 import { clerkOn, useStore } from "./store";
-import { DeliveryFields, ShoeArt } from "./ui";
+import { DeliveryFields, ProductImage, ShoeArt } from "./ui";
 
 import { money, productColours, type Order, type Product } from "@/lib/types";
 import { categoryName, colourName } from "@/lib/i18n";
@@ -26,7 +26,7 @@ export function Logo({ light = false }: { light?: boolean }) {
 }
 
 export function Header() {
-  const { t, lang, setLang, cartCount, setCartOpen, products, setRequestProduct } = useStore();
+  const { t, lang, setLang, cartCount, setCartOpen, products, categories, setRequestProduct } = useStore();
   const path = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -35,9 +35,19 @@ export function Header() {
   const nav = [
     { href: "/shop", label: t("shop") }, { href: "/categories", label: t("categories") },
     { href: "/size-guide", label: t("size") }, { href: "/about", label: t("about") },
-    { href: "/contact", label: t("contact") },
+    { href: "/contact", label: t("contact") }, { href: "/track", label: t("trackOrder") },
   ];
-  const results = useMemo(() => q ? products.filter((p) => p.active && p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 5) : [], [q, products]);
+  const results = useMemo(() => q.trim() ? products.filter((p) => p.active && (p.name + " " + p.category + " " + p.colour).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [], [q, products]);
+  const popular = useMemo(() => products.filter((p) => p.active && p.featured).slice(0, 4), [products]);
+  const groups = useMemo(() => [...new Set(categories.map((c) => c.group || c.name))], [categories]);
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSearchOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [searchOpen]);
+  const goSearch = () => { router.push(`/shop?q=${encodeURIComponent(q.trim())}`); setSearchOpen(false); };
   return (
     <header className="sticky top-0 z-40 border-b border-[#291a10]/10 bg-[#f3ead9]/95 backdrop-blur">
       <div className="mx-auto flex h-[72px] max-w-[1180px] items-center justify-between gap-3 px-4">
@@ -70,11 +80,59 @@ export function Header() {
         </div>
       </div>
       {searchOpen && (
-        <div className="border-t border-[#291a10]/10 bg-[#f8f3ea] px-4 py-3">
-          <div className="mx-auto max-w-[1180px]">
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPlaceholder")} className="input"
-              onKeyDown={(e) => { if (e.key === "Enter") { router.push(`/shop?q=${encodeURIComponent(q)}`); setSearchOpen(false); } }} />
-            {results.map((p) => <Link key={p.id} href={`/product/${p.slug}`} onClick={() => setSearchOpen(false)} className="block py-2 text-sm hover:text-[#a97c46]">{p.name} — {money(p.price)}</Link>)}
+        <div className="fixed inset-0 z-50">
+          <div className="search-overlay absolute inset-0 bg-[#1b100a]/60 backdrop-blur-sm" onClick={() => setSearchOpen(false)} />
+          <div className="search-pop relative mx-auto mt-[8vh] w-[92%] max-w-xl overflow-hidden rounded-2xl bg-[#fdfaf4] shadow-2xl">
+            <div className="flex items-center gap-3 border-b border-[#291a10]/10 px-5 py-4">
+              <Search size={20} className="shrink-0 text-[#a97c46]" />
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPlaceholder")}
+                className="w-full bg-transparent text-[16px] outline-none placeholder:text-[#7d6a58]"
+                onKeyDown={(e) => { if (e.key === "Enter") goSearch(); }} />
+              <button onClick={() => setSearchOpen(false)} aria-label={t("close")} className="shrink-0 rounded-full border border-[#291a10]/20 p-1.5 transition hover:bg-[#291a10] hover:text-white"><X size={16} /></button>
+            </div>
+            <div className="max-h-[62vh] overflow-y-auto p-3">
+              {q.trim() ? (
+                results.length ? (
+                  <>
+                    {results.map((p) => (
+                      <Link key={p.id} href={`/product/${p.slug}`} onClick={() => setSearchOpen(false)}
+                        className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-[#f1e8d8]">
+                        <span className="h-14 w-16 shrink-0 overflow-hidden rounded-lg [&>*]:!h-full"><ProductImage p={p} /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-serif text-[16px]">{p.name}</span>
+                          <span className="block text-[12px] text-[#7d6a58]">{categoryName(lang, p.category)} · {colourName(lang, p.colour)}</span>
+                        </span>
+                        <span className="shrink-0 font-serif text-[16px]">{money(p.price)}</span>
+                      </Link>
+                    ))}
+                    <button onClick={goSearch} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#291a10] py-3 text-[13px] font-bold uppercase tracking-wide text-white transition hover:bg-[#3d2716]">
+                      {t("seeAllResults")} <ArrowRight size={15} />
+                    </button>
+                  </>
+                ) : <p className="px-3 py-6 text-center text-sm text-[#7d6a58]">{t("noSearchResults")}</p>
+              ) : (
+                <>
+                  <p className="flex items-center gap-1.5 px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[.16em] text-[#a97c46]"><TrendingUp size={13} /> {t("popularSearches")}</p>
+                  <div className="flex flex-wrap gap-1.5 px-3 pb-3">
+                    {groups.map((g) => (
+                      <Link key={g} href={`/shop?cat=${encodeURIComponent(g)}`} onClick={() => setSearchOpen(false)}
+                        className="rounded-full border border-[#291a10]/25 px-3 py-1.5 text-[12.5px] font-semibold transition hover:bg-[#291a10] hover:text-white">{categoryName(lang, g)}</Link>
+                    ))}
+                  </div>
+                  {popular.map((p) => (
+                    <Link key={p.id} href={`/product/${p.slug}`} onClick={() => setSearchOpen(false)}
+                      className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-[#f1e8d8]">
+                      <span className="h-14 w-16 shrink-0 overflow-hidden rounded-lg [&>*]:!h-full"><ProductImage p={p} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-serif text-[16px]">{p.name}</span>
+                        <span className="block text-[12px] text-[#7d6a58]">{categoryName(lang, p.category)} · {colourName(lang, p.colour)}</span>
+                      </span>
+                      <span className="shrink-0 font-serif text-[16px]">{money(p.price)}</span>
+                    </Link>
+                  ))}
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -82,6 +140,7 @@ export function Header() {
         <nav className="border-t border-[#291a10]/10 bg-[#f8f3ea] px-4 py-3 lg:hidden">
           {nav.map((n) => <Link key={n.href} href={n.href} onClick={() => setMenu(false)} className="block py-2 font-medium">{n.label}</Link>)}
           <Link href="/sign-in" className="block py-2 font-medium">{t("signin")}</Link>
+          <button onClick={() => { setMenu(false); setRequestProduct(products.find((p) => p.active) || null); }} className="block py-2 font-medium">{t("request")}</button>
           <Link href="/admin" className="block py-2 font-medium">Admin</Link>
         </nav>
       )}

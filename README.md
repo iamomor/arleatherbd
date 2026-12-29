@@ -16,6 +16,9 @@ npm run dev
 ### 1. Supabase
 1. Create/open your Supabase project.
 2. SQL Editor → paste `supabase/migrations/20261229000000_init.sql` → Run.
+   Then paste `supabase/migrations/20261229010000_checkout_promo_tracking.sql` → Run
+   (full checkout fields, promo codes incl. seeded WELCOME10, order tracking;
+   run it before deploying code that uses it).
    (Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.)
    This creates tables, Row Level Security, the transactional `place_order` function,
    the public `product-images` storage bucket, and seeds the demo catalog (men's/women's shoes, bags, belts, wallets).

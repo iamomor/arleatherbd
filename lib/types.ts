@@ -33,6 +33,10 @@ export type Settings = {
   // Optional admin overrides for policy pages (blank = built-in text).
   termsText: string; privacyText: string; refundText: string; deliveryText: string;
   hours: string;
+  announcementActive: boolean; announcementMessages: string; announcementMessagesBn: string;
+  popupActive: boolean; popupTitle: string; popupTitleBn: string;
+  popupSubtitle: string; popupSubtitleBn: string; popupImageUrl: string;
+  popupButtonLabel: string; popupButtonLink: string; popupDiscountText: string;
 };
 export const productColours = (p: Product) =>
   [...new Map(p.variants.map((v) => [v.colour, v.colourHex || p.colourHex])).entries()]

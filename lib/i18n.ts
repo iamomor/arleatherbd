@@ -166,6 +166,13 @@ const en = {
   // policy pages
   lastUpdated: "Last updated: December 2026",
   questionsCall: "Questions? Call us at {phone} or message us on WhatsApp.",
+  wishlist: "Wishlist", addToWishlist: "Add to wishlist", removeFromWishlist: "Remove from wishlist",
+  wishlistEmpty: "Your wishlist is empty", wishlistEmptySub: "Tap the heart on any product to save it here for later.",
+  moveToCart: "Move to Cart", quickView: "Quick View",
+  bestSellers: "Best Sellers", newArrivals: "New Arrivals", onSaleTab: "On Sale",
+  followTitle: "Follow the workshop", followText: "New designs, workshop moments and offers — first on our Facebook page.",
+  visitFacebook: "Visit our Facebook Page", whatsappChat: "Chat on WhatsApp",
+  whatsappPrefill: "Assalamu alaikum! I want to know about a product from Salma Signature.",
 } as const;
 
 export type DictKey = keyof typeof en;
@@ -320,6 +327,13 @@ const bn: Record<DictKey, string> = {
   signUpSub: "অর্ডার ট্র্যাক করুন আর দ্রুত চেকআউট করুন। অ্যাকাউন্ট ছাড়া ক্যাশ অন ডেলিভারি সবসময় থাকবে।",
   lastUpdated: "সর্বশেষ হালনাগাদ: ডিসেম্বর ২০২৬",
   questionsCall: "প্রশ্ন আছে? কল করুন {phone} অথবা হোয়াটসঅ্যাপে মেসেজ করুন।",
+  wishlist: "পছন্দের তালিকা", addToWishlist: "পছন্দে যোগ করুন", removeFromWishlist: "পছন্দ থেকে সরান",
+  wishlistEmpty: "আপনার পছন্দের তালিকা খালি", wishlistEmptySub: "যেকোনো পণ্যের হার্টে ট্যাপ করলেই সেটা এখানে সেভ হয়ে থাকবে।",
+  moveToCart: "কার্টে নিন", quickView: "দ্রুত দেখুন",
+  bestSellers: "সবচেয়ে বেশি বিক্রিত", newArrivals: "নতুন এসেছে", onSaleTab: "ছাড় চলছে",
+  followTitle: "ওয়ার্কশপকে ফলো করুন", followText: "নতুন ডিজাইন, ওয়ার্কশপের মুহূর্ত আর অফার — সবার আগে আমাদের ফেসবুক পেজে।",
+  visitFacebook: "আমাদের ফেসবুক পেজ দেখুন", whatsappChat: "হোয়াটসঅ্যাপে কথা বলুন",
+  whatsappPrefill: "আসসালামু আলাইকুম! সালমা সিগনেচারের একটি পণ্য সম্পর্কে জানতে চাই।",
 };
 
 export const dict: Record<Lang, Record<DictKey, string>> = { en, bn };

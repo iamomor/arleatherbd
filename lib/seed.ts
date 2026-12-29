@@ -29,6 +29,18 @@ export const seedSettings: Settings = {
   saleBgColour: "#291a10",
   termsText: "", privacyText: "", refundText: "", deliveryText: "",
   hours: "Always open — order anytime, we reply on Messenger & WhatsApp",
+  announcementActive: true,
+  announcementMessages: "Cash on Delivery across Bangladesh\nUse code WELCOME10 for 10% off (up to ৳500)\nDelivery ৳70 inside Dhaka · ৳130 outside Dhaka",
+  announcementMessagesBn: "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি\nWELCOME10 কোডে ১০% ছাড় (সর্বোচ্চ ৳৫০০)\nঢাকার ভিতরে ডেলিভারি ৳৭০ · ঢাকার বাইরে ৳১৩০",
+  popupActive: true,
+  popupTitle: "Eid Collection Sale",
+  popupTitleBn: "ঈদ কালেকশন সেল",
+  popupSubtitle: "Handcrafted genuine leather — now at special prices. Cash on Delivery across Bangladesh.",
+  popupSubtitleBn: "হাতে তৈরি আসল চামড়ার পণ্য — এখন বিশেষ দামে। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+  popupImageUrl: "",
+  popupButtonLabel: "Shop the Sale",
+  popupButtonLink: "/shop?sale=1",
+  popupDiscountText: "Up to 30% Off",
 };
 
 export const seedCategories: Category[] = [

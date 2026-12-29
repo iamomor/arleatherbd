@@ -62,6 +62,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (d.products?.length) setProductsState(d.products);
       if (d.categories?.length) setCategoriesState(d.categories);
       if (d.settings) setSettingsState({ ...seedSettings, ...d.settings });
+      if (d.live) fetch("/api/orders").then((r) => r.json()).then((o) => { if (o.orders) setOrdersState(o.orders); }).catch(() => {});     
       if (d.notifications) setNotificationsState((prev) => {
         const ids = new Set(prev.map((n) => n.id));
         return [...d.notifications.filter((n: AdminNotification) => !ids.has(n.id)), ...prev];

@@ -9,7 +9,7 @@ import { sizesForCategory } from "@/lib/seed";
 const blank = (category: string): Product => ({
   id: "", slug: "", name: "", category, price: 0, comparePrice: null, colour: "Black", colourHex: "#1c1512",
   description: "", details: "", imageUrl: "", featured: false, active: true,
-  variants: sizesForCategory(category).map((size) => ({ id: `new-${size}`, size, colour: "Black", stock: 5 })),
+  variants: sizesForCategory(category).map((size) => ({ id: `new-black-${size}`, size, colour: "Black", colourHex: "#1c1512", stock: 5 })),
 });
 
 export default function AdminProducts() {
@@ -20,8 +20,10 @@ export default function AdminProducts() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (!editing) return; setBusy(true); setMsg("");
+    const variants = editing.variants.filter((v) => v.colour.trim() && String(v.size).trim());
     const p: Product = { ...editing, slug: editing.slug || slugify(editing.name),
-      variants: editing.variants.map((v) => ({ ...v, colour: editing.colour })) };
+      colour: variants[0]?.colour || editing.colour,
+      colourHex: variants[0]?.colourHex || editing.colourHex, variants };
     try {
       const d = await adminAction({ action: "saveProduct", product: p });
       const saved = { ...p, id: d.id || p.id || slugify(p.name) };
@@ -57,7 +59,8 @@ export default function AdminProducts() {
                   const preset = sizesForCategory(category);
                   const current = editing.variants.map((v) => String(v.size));
                   const sameFamily = preset.length === current.length && preset.every((x) => current.includes(x));
-                  set(sameFamily ? { category } : { category, variants: preset.map((size) => ({ id: `${editing.id || "new"}-${size}`, size, colour: editing.colour, stock: 5 })) });
+                  set(sameFamily ? { category } : { category, variants: [...new Map(editing.variants.map((v) => [v.colour, v])).values()]
+                    .flatMap((c) => preset.map((size) => ({ id: `${editing.id || "new"}-${c.colour}-${size}`, size, colour: c.colour, colourHex: c.colourHex, stock: 5 }))) });
                 }} className="input">
                 {categories.map((c) => <option key={c.id}>{c.name}</option>)}
               </select></div>
@@ -65,35 +68,64 @@ export default function AdminProducts() {
               <div><label className="label">Price (৳) *</label><input required type="number" min={0} value={editing.price} onChange={(e) => set({ price: Number(e.target.value) })} className="input" /></div>
               <div><label className="label">Compare Price</label><input type="number" min={0} value={editing.comparePrice ?? ""} onChange={(e) => set({ comparePrice: e.target.value ? Number(e.target.value) : null })} className="input" /></div>
             </div>
-            <div className="grid grid-cols-[1fr_auto] gap-3">
-              <div><label className="label">Colour</label><input value={editing.colour} onChange={(e) => set({ colour: e.target.value })} className="input" /></div>
-              <div><label className="label">Dot</label><input type="color" value={editing.colourHex} onChange={(e) => set({ colourHex: e.target.value })} className="h-[42px] w-14 rounded border border-[#291a10]/25 bg-white" /></div>
-            </div>
             <div><label className="label">Image URL (or upload to Supabase Storage, paste URL)</label>
               <input value={editing.imageUrl || ""} onChange={(e) => set({ imageUrl: e.target.value })} placeholder="https://…/product-images/shoe.jpg" className="input" /></div>
           </div>
           <div className="mt-4"><label className="label">Description</label><textarea rows={2} value={editing.description} onChange={(e) => set({ description: e.target.value })} className="input" /></div>
           <div className="mt-4"><label className="label">Details & Care</label><textarea rows={2} value={editing.details} onChange={(e) => set({ details: e.target.value })} className="input" /></div>
-          <div className="mt-4"><span className="label">Sizes & Stock (shoe 39–44 · women 36–41 · belt 30–38 · bags/wallets Free Size)</span>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {editing.variants.map((v, i) => (
-                <div key={v.id} className="rounded border border-[#291a10]/15 bg-[#fdfaf4] p-2">
-                  <div className="flex items-center gap-1">
-                    <input value={v.size} aria-label="Size label" className="input !px-2 !py-1.5 text-center text-sm font-bold"
-                      onChange={(e) => { const variants = [...editing.variants]; variants[i] = { ...v, size: e.target.value }; set({ variants }); }} />
-                    <button type="button" aria-label="Remove size" className="text-red-800"
-                      onClick={() => set({ variants: editing.variants.filter((_, x) => x !== i) })}><Trash2 size={14} /></button>
+          <div className="mt-4">
+            <span className="label">Colours, Sizes & Stock — add each colour, then stock per size
+              (shoe 39–44 · women 36–41 · belt 30–38 · bags/wallets Free Size)</span>
+            {[...new Map(editing.variants.map((v) => [v.colour, v])).values()].map((c) => {
+              const rows = editing.variants.map((v, i) => ({ v, i })).filter(({ v }) => v.colour === c.colour);
+              const renameColour = (name: string) => set({ variants: editing.variants.map((v) => v.colour === c.colour ? { ...v, colour: name } : v) });
+              const setHex = (hex: string) => set({ variants: editing.variants.map((v) => v.colour === c.colour ? { ...v, colourHex: hex } : v) });
+              return (
+                <div key={c.colour} className="mt-3 rounded-lg border border-[#291a10]/15 bg-[#fdfaf4] p-3">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-44 flex-1"><label className="label">Colour Name</label>
+                      <input value={c.colour} onChange={(e) => renameColour(e.target.value)} className="input" placeholder="e.g. Black / Maroon" /></div>
+                    <div><label className="label">Swatch</label>
+                      <input type="color" value={c.colourHex || "#1c1512"} onChange={(e) => setHex(e.target.value)}
+                        className="h-[42px] w-14 rounded border border-[#291a10]/25 bg-white" /></div>
+                    <span className="pb-2 text-xs font-semibold text-[#7d6a58]">
+                      {rows.reduce((a, { v }) => a + v.stock, 0)} in stock
+                    </span>
+                    <button type="button" className="btn-outline mb-0.5 px-3 py-2 text-[12px] text-red-800"
+                      onClick={() => set({ variants: editing.variants.filter((v) => v.colour !== c.colour) })}>
+                      Remove Colour
+                    </button>
                   </div>
-                  <label className="mt-1 block text-center text-[11px] font-bold text-[#7d6a58]">STOCK
-                    <input type="number" min={0} value={v.stock} className="input mt-0.5 text-center"
-                      onChange={(e) => { const variants = [...editing.variants]; variants[i] = { ...v, stock: Number(e.target.value) }; set({ variants }); }} />
-                  </label>
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                    {rows.map(({ v, i }) => (
+                      <div key={v.id} className="rounded border border-[#291a10]/15 bg-white/70 p-2">
+                        <div className="flex items-center gap-1">
+                          <input value={v.size} aria-label="Size label" className="input !px-2 !py-1.5 text-center text-sm font-bold"
+                            onChange={(e) => { const variants = [...editing.variants]; variants[i] = { ...v, size: e.target.value }; set({ variants }); }} />
+                          <button type="button" aria-label="Remove size" className="text-red-800"
+                            onClick={() => set({ variants: editing.variants.filter((_, x) => x !== i) })}><Trash2 size={14} /></button>
+                        </div>
+                        <label className="mt-1 block text-center text-[11px] font-bold text-[#7d6a58]">STOCK
+                          <input type="number" min={0} value={v.stock} className="input mt-0.5 text-center"
+                            onChange={(e) => { const variants = [...editing.variants]; variants[i] = { ...v, stock: Number(e.target.value) }; set({ variants }); }} />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                  <button type="button" className="btn-outline mt-3 px-4 py-2 text-sm"
+                    onClick={() => set({ variants: [...editing.variants, { id: `v-${Date.now()}`, size: "Free Size", colour: c.colour, colourHex: c.colourHex, stock: 5 }] })}>
+                    + Add Size for {c.colour}
+                  </button>
                 </div>
-              ))}
-            </div>
-            <button type="button" className="btn-outline mt-3 px-4 py-2 text-sm"
-              onClick={() => set({ variants: [...editing.variants, { id: `v-${Date.now()}`, size: "Free Size", colour: editing.colour, stock: 5 }] })}>
-              + Add Size
+              );
+            })}
+            <button type="button" className="btn-dark mt-4 px-5 py-2.5 text-[12px] uppercase"
+              onClick={() => {
+                const name = `Colour ${new Set(editing.variants.map((v) => v.colour)).size + 1}`;
+                set({ variants: [...editing.variants,
+                  ...sizesForCategory(editing.category).map((size) => ({ id: `v-${Date.now()}-${size}`, size, colour: name, colourHex: "#6b4423", stock: 5 }))] });
+              }}>
+              + Add Another Colour
             </button>
           </div>
           <div className="mt-4 flex gap-6 text-sm">
@@ -113,7 +145,7 @@ export default function AdminProducts() {
             <th className="p-3">Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th className="p-3 text-right">Actions</th></tr></thead>
           <tbody>{products.map((p) => (
             <tr key={p.id} className="border-b border-[#291a10]/5">
-              <td className="p-3"><b className="font-serif">{p.name}</b><span className="block text-xs text-[#7d6a58]">{p.colour} · /{p.slug}</span></td>
+              <td className="p-3"><b className="font-serif">{p.name}</b><span className="block text-xs text-[#7d6a58]">{[...new Set(p.variants.map((v) => v.colour))].join(" / ")} · /{p.slug}</span></td>
               <td>{p.category}</td><td>{money(p.price)}</td>
               <td>{p.variants.reduce((a, v) => a + v.stock, 0)}</td>
               <td>{p.active ? "Active" : "Hidden"}{p.featured ? " · Featured" : ""}</td>

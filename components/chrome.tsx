@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArrowRight, CheckCircle2, Camera, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
-import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
+import { Show, UserButton } from "@clerk/nextjs";
 import { clerkOn, useStore } from "./store";
 import { ShoeArt } from "./ui";
 import { districts } from "@/lib/seed";
@@ -55,8 +55,8 @@ export function Header() {
           </button>
           {clerkOn ? (
             <>
-              <SignedOut><Link href="/sign-in" className="hidden text-[13px] font-semibold md:block">{t("signin")}</Link></SignedOut>
-              <SignedIn><UserButton /></SignedIn>
+              <Show when="signed-out"><Link href="/sign-in" className="hidden text-[13px] font-semibold md:block">{t("signin")}</Link></Show>
+              <Show when="signed-in"><UserButton /></Show>
             </>
           ) : <Link href="/sign-in" className="hidden text-[13px] font-semibold md:block">{t("signin")}</Link>}
           <button onClick={() => setRequestProduct(products.find((p) => p.active) || null)} className="btn-dark hidden items-center gap-2 px-4 py-2.5 text-[12px] md:flex">

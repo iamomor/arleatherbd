@@ -71,7 +71,7 @@ export function NotificationBell() {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { settings, liveDb } = useStore();
+  const { settings, liveDb, ready } = useStore();
   const [state, setState] = useState<"loading" | "ok" | "denied" | "signin">("loading");
   const [demo, setDemo] = useState(false);
   useEffect(() => {
@@ -110,7 +110,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <p className="text-sm text-[#7d6a58]">Manage products, orders and shop content.</p>
           <NotificationBell />
         </div>
-        {(demo || !liveDb) && (
+        {ready && (demo || !liveDb) && (
           <p className="mb-4 rounded-md border border-[#b08a4f]/50 bg-[#f8ecd4] px-4 py-2.5 text-[13px]">
             <b>Demo mode:</b> {demo ? "Clerk not configured — admin preview open. " : ""}{!liveDb ? "Supabase not connected — edits save in this browser only." : ""}
           </p>

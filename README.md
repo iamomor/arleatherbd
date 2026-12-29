@@ -1,4 +1,4 @@
-# AR Leather — E-commerce Website
+# Salma Signature — E-commerce Website
 
 Next.js (App Router, TypeScript) + Tailwind + Clerk (role-based auth) + Supabase (Postgres + Storage). Custom admin panel. Cash on Delivery. No Prisma/Drizzle.
 
@@ -19,6 +19,9 @@ npm run dev
    Then paste `supabase/migrations/20261229010000_checkout_promo_tracking.sql` → Run
    (full checkout fields, promo codes incl. seeded WELCOME10, order tracking;
    run it before deploying code that uses it).
+   Then paste `supabase/migrations/20261229020000_variants_brand.sql` → Run
+   (colour × size variants with per-colour stock, Salma Signature brand
+   settings, Facebook/address defaults; run before deploying that code).
    (Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.)
    This creates tables, Row Level Security, the transactional `place_order` function,
    the public `product-images` storage bucket, and seeds the demo catalog (men's/women's shoes, bags, belts, wallets).
@@ -48,7 +51,7 @@ Project → Settings → Environment Variables (Production + Preview):
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable/anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role secret (server-only) |
 | `RESEND_API_KEY` | Optional — email alerts for new orders (see below) |
-| `RESEND_FROM_EMAIL` | Optional — verified sender, e.g. `AR Leather <orders@yourdomain.com>` |
+| `RESEND_FROM_EMAIL` | Optional — verified sender, e.g. `Salma Signature <orders@yourdomain.com>` |
 | `ADMIN_NOTIFICATION_EMAIL` | Optional — admin emails for order alerts, comma-separated for several admins (or set in Admin → Content & Settings) |
 | `ORDER_WEBHOOK_URL` | Optional — Discord/Slack webhook URL for order alerts |
 

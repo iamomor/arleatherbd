@@ -2,7 +2,7 @@
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, MessageCircle, Minus, Phone, Plus, RefreshCcw, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { Banknote, Heart, MessageCircle, Minus, Phone, Plus, RefreshCcw, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { useStore } from "@/components/store";
 import { ProductCard, ProductImage } from "@/components/ui";
 import { discountPercent, money, productColours, totalStock } from "@/lib/types";
@@ -11,7 +11,7 @@ import { categoryName, colourName } from "@/lib/i18n";
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const router = useRouter();
-  const { products, addToCart, setCartOpen, setRequestProduct, settings, t, lang } = useStore();
+  const { products, addToCart, setCartOpen, setRequestProduct, toggleWishlist, isWishlisted, settings, t, lang } = useStore();
   const p = products.find((x) => x.slug === slug && x.active);
   const [colour, setColour] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
@@ -131,6 +131,10 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
           </div>
 
           <div className="mt-5 flex items-center gap-3"><span className="label !mb-0">{t("qty")}</span>
+            <button onClick={() => toggleWishlist(p.id)} aria-label={t("wishlist")} title={t("wishlist")}
+              className={`ml-auto flex items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-bold uppercase tracking-wide transition hover:scale-[1.03] ${isWishlisted(p.id) ? "border-[#8a3b1d] bg-[#8a3b1d] text-white" : "border-[#291a10]/25 bg-[#fdfaf4]"}`}>
+              <Heart size={15} fill={isWishlisted(p.id) ? "currentColor" : "none"} /> {t("wishlist")}
+            </button>
             <span className="flex items-center gap-4 rounded border border-[#291a10]/25 bg-[#fdfaf4] px-3 py-2">
               <button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="-"><Minus size={14} /></button>{qty}
               <button onClick={() => setQty(Math.min(5, qty + 1))} aria-label="+"><Plus size={14} /></button>

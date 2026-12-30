@@ -5,9 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CheckCircle2, Camera, Eye, Heart, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, TrendingUp, X } from "lucide-react";
 import { Show, UserButton } from "@clerk/nextjs";
 import { clerkOn, useStore } from "./store";
-import { DeliveryFields, ProductImage, ShoeArt } from "./ui";
+import { DeliveryFields, ProductImage, ProductSlideshow, ShoeArt } from "./ui";
 
-import { discountPercent, money, productColours, type Order, type Product } from "@/lib/types";
+import { discountPercent, money, productColours, productImages, type Order, type Product } from "@/lib/types";
 import { categoryName, colourName } from "@/lib/i18n";
 
 export function Logo({ light = false }: { light?: boolean }) {
@@ -448,7 +448,8 @@ export function QuickViewModal() {
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [notice, setNotice] = useState("");
-  useEffect(() => { setColour(null); setSize(null); setQty(1); setNotice(""); }, [p?.id]);
+  const [imgIdx, setImgIdx] = useState(0);
+  useEffect(() => { setColour(null); setSize(null); setQty(1); setNotice(""); setImgIdx(0); }, [p?.id]);
   if (!p) return null;
   const colours = productColours(p);
   const activeColour = colour && colours.some((c) => c.colour === colour) ? colour : colours[0]?.colour;
@@ -465,7 +466,18 @@ export function QuickViewModal() {
       <div className="search-pop relative grid w-full max-w-3xl overflow-hidden rounded-2xl bg-[#f8f3ea] shadow-2xl md:grid-cols-2" onClick={(e) => e.stopPropagation()}>
         <button onClick={close} aria-label={t("close")} className="absolute right-3 top-3 z-10 rounded-full bg-[#fdfaf4] p-1.5 shadow transition hover:bg-[#291a10] hover:text-white"><X size={17} /></button>
         <div className="relative">
-          <ProductImage p={p} tall />
+          <ProductSlideshow p={p} tall index={imgIdx} onIndex={setImgIdx} />
+          {productImages(p).length > 1 && (
+            <div className="absolute bottom-8 left-3 flex gap-1.5">
+              {productImages(p).map((src, i) => (
+                <button key={src + i} onClick={() => setImgIdx(i)} aria-label={`Photo ${i + 1}`}
+                  className={`h-10 w-12 overflow-hidden rounded border-2 ${imgIdx === i ? "border-[#b08a4f]" : "border-white/60"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
           {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-[#8a3b1d] px-2.5 py-1 text-[11px] font-bold text-white">-{off}%</span>}
         </div>
         <div className="max-h-[85vh] overflow-y-auto p-6">

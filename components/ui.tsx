@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "./store";
-import { discountPercent, money, productColours, totalStock, type Product } from "@/lib/types";
+import { discountPercent, money, productColours, productImages, totalStock, type Product } from "@/lib/types";
 import { categoryName, colourName } from "@/lib/i18n";
-import { Eye, Heart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Heart } from "lucide-react";
 
-export function ShoeArt({ className = "w-3/4" }: { className?: string }) {
+export function ShoeArt({ className = "w-3/4", colourHex = "#6b4423" }: { className?: string; colourHex?: string }) {
   return (
     <svg viewBox="0 0 320 140" className={className} fill="none" aria-hidden>
-      <path d="M16 104 C34 97 66 91 98 80 C124 71 142 58 158 43 L176 28 C186 40 202 48 224 51 C248 54 268 57 278 64 L284 106 L210 106 C176 103 140 101 104 102 C68 103 36 105 16 104 Z" fill="#6b4423" opacity=".92" />
+      <path d="M16 104 C34 97 66 91 98 80 C124 71 142 58 158 43 L176 28 C186 40 202 48 224 51 C248 54 268 57 278 64 L284 106 L210 106 C176 103 140 101 104 102 C68 103 36 105 16 104 Z" fill={colourHex} opacity=".95" />
       <path d="M16 104 C34 97 66 91 98 80 C124 71 142 58 158 43 L176 28 C186 40 202 48 224 51 C248 54 268 57 278 64 L284 106" stroke="#c39a63" strokeWidth="2" />
       <path d="M14 106 L286 106 L286 113 L238 113 L234 126 L196 126 L192 113 L22 113 C16 113 13 110 14 106 Z" fill="#3a2312" stroke="#c39a63" strokeWidth="1.5" />
       <path d="M86 84 C96 92 100 98 101 105" stroke="#e8d5b5" strokeWidth="2" strokeDasharray="4 4" />
@@ -18,17 +19,91 @@ export function ShoeArt({ className = "w-3/4" }: { className?: string }) {
   );
 }
 
-export function ProductImage({ p, tall = false }: { p: Product; tall?: boolean }) {
-  const { settings } = useStore();
-  if (p.imageUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={p.imageUrl} alt={p.name} className={`w-full ${tall ? "h-96" : "h-52"} object-cover`} />;
-  }
+function PlaceholderSlide({ p, colour, colourHex, tall }: { p: Product; colour: string; colourHex: string; tall?: boolean }) {
+  const { settings, lang } = useStore();
   return (
-    <div className={`relative w-full ${tall ? "h-96" : "h-52"} overflow-hidden bg-[radial-gradient(circle_at_70%_20%,#5a3a1e,#241407_65%)] flex items-center justify-center`}>
-      <ShoeArt className={tall ? "w-2/3" : "w-3/4"} />
+    <div className={`relative w-full ${tall ? "h-96" : "h-52"} overflow-hidden flex items-center justify-center`}
+      style={{ background: `radial-gradient(circle at 70% 20%, ${colourHex}, #241407 72%)` }}>
+      <ShoeArt className={tall ? "w-2/3" : "w-3/4"} colourHex={colourHex} />
       <span className="absolute bottom-3 left-4 text-[10px] font-bold tracking-[.14em] text-[#e8d5b5]">● {settings.brandName.toUpperCase()}<br />HAZARIBAGH WORKSHOP</span>
-      <span className="absolute bottom-3 right-4 text-[9px] font-bold tracking-[.14em] text-[#c39a63] text-right">{settings.brandName.toUpperCase()}<br />GENUINE LEATHER</span>
+      <span className="absolute bottom-3 right-4 text-[9px] font-bold tracking-[.14em] text-[#c39a63] text-right">{colourName(lang, colour).toUpperCase()}<br />GENUINE LEATHER</span>
+    </div>
+  );
+}
+
+export function ProductImage({ p, tall = false }: { p: Product; tall?: boolean }) {
+  const img = productImages(p)[0];
+  if (img) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={img} alt={p.name} className={`w-full ${tall ? "h-96" : "h-52"} object-cover`} />;
+  }
+  return <PlaceholderSlide p={p} colour={p.colour} colourHex={p.colourHex} tall={tall} />;
+}
+
+/** Sliding product gallery: real photos when admin added 3-4 image URLs,
+ *  otherwise colour-tinted placeholder slides per variant colour so the
+ *  slideshow is visible before photos exist. Auto-advances, pauses on
+ *  hover/touch, dots + arrows, basic swipe. */
+export function ProductSlideshow({ p, tall = false, auto = true, index, onIndex, href }: {
+  p: Product; tall?: boolean; auto?: boolean;
+  index?: number; onIndex?: (i: number) => void; href?: string;
+}) {
+  const photos = productImages(p);
+  const colours = productColours(p);
+  const count = photos.length > 0 ? photos.length : Math.max(colours.length, 1);
+  const [inner, setInner] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null);
+  const idx = Math.min(index ?? inner, count - 1);
+  const go = (i: number) => { const n = (i + count) % count; if (onIndex) onIndex(n); else setInner(n); };
+
+  useEffect(() => {
+    if (!auto || paused || count < 2) return;
+    const id = setInterval(() => go(idx + 1), 2500);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, paused, count, idx]);
+
+  const slides = photos.length > 0
+    ? photos.map((src, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={src + i} src={src} alt={`${p.name} — photo ${i + 1}`}
+          className={`w-full shrink-0 ${tall ? "h-96" : "h-52"} object-cover`} draggable={false} />
+      ))
+    : (colours.length ? colours : [{ colour: p.colour, colourHex: p.colourHex }]).map((c) => (
+        <div key={c.colour} className="w-full shrink-0">
+          <PlaceholderSlide p={p} colour={c.colour} colourHex={c.colourHex} tall={tall} />
+        </div>
+      ));
+
+  const track = (
+    <div className="flex transition-transform duration-700 ease-in-out"
+      style={{ transform: `translateX(-${idx * 100}%)` }}>{slides}</div>
+  );
+  const ctrl = "absolute top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-[#fdfaf4]/90 text-[#291a10] shadow transition hover:bg-[#291a10] hover:text-white opacity-0 group-hover/slide:opacity-100 focus:opacity-100";
+  return (
+    <div className="group/slide relative overflow-hidden"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => { setPaused(true); touchX.current = e.touches[0].clientX; }}
+      onTouchEnd={(e) => {
+        if (touchX.current !== null && count > 1) {
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1));
+        }
+        touchX.current = null; setPaused(false);
+      }}>
+      {href ? <Link href={href} aria-label={p.name} className="block">{track}</Link> : track}
+      {count > 1 && <>
+        <button type="button" aria-label="Previous photo" onClick={(e) => { e.preventDefault(); go(idx - 1); }} className={`${ctrl} left-2`}><ChevronLeft size={17} /></button>
+        <button type="button" aria-label="Next photo" onClick={(e) => { e.preventDefault(); go(idx + 1); }} className={`${ctrl} right-2`}><ChevronRight size={17} /></button>
+        <span className="absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
+          {Array.from({ length: count }).map((_, i) => (
+            <button key={i} type="button" aria-label={`Photo ${i + 1}`}
+              onClick={(e) => { e.preventDefault(); go(i); }}
+              className={`h-2 rounded-full shadow transition-all ${i === idx ? "w-5 bg-[#f6f1ea]" : "w-2 bg-[#f6f1ea]/55 hover:bg-[#f6f1ea]"}`} />
+          ))}
+        </span>
+      </>}
     </div>
   );
 }
@@ -50,7 +125,7 @@ export function ProductCard({ p }: { p: Product }) {
         className="absolute bottom-[calc(100%-13rem)] right-3 z-10 flex items-center gap-1.5 rounded-full bg-[#291a10]/85 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#f6f1ea] opacity-0 shadow transition group-hover:opacity-100 focus:opacity-100">
         <Eye size={13} /> {t("quickView")}
       </button>
-      <Link href={`/product/${p.slug}`}><ProductImage p={p} /></Link>
+      <ProductSlideshow p={p} href={`/product/${p.slug}`} />
       <div className="p-4">
         <p className="text-[10px] font-bold tracking-[.18em] text-[#a97c46] uppercase">{categoryName(lang, p.category)}</p>
         <Link href={`/product/${p.slug}`}><h3 className="font-serif text-[19px] leading-snug mt-1">{p.name}</h3></Link>
@@ -83,7 +158,6 @@ export function PageHead({ eyebrow, title, sub }: { eyebrow: string; title: stri
   );
 }
 
-import { useState } from "react";
 import { divisions, districts } from "@/lib/seed";
 import type { Order } from "@/lib/types";
 

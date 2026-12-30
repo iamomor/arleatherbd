@@ -2,7 +2,7 @@ export type Variant = { id: string; size: string; colour: string; colourHex?: st
 export type Product = {
   id: string; slug: string; name: string; category: string; price: number;
   comparePrice?: number | null; colour: string; colourHex: string;
-  description: string; details: string; imageUrl?: string | null;
+  description: string; details: string; imageUrl?: string | null; images?: string[];
   featured: boolean; active: boolean; variants: Variant[];
 };
 export type Category = { id: string; name: string; slug: string; description: string; group?: string };
@@ -38,6 +38,10 @@ export type Settings = {
   popupSubtitle: string; popupSubtitleBn: string; popupImageUrl: string;
   popupButtonLabel: string; popupButtonLink: string; popupDiscountText: string;
 };
+/** All photos for a product, primary first (imageUrl kept for compatibility). */
+export const productImages = (p: Pick<Product, "imageUrl" | "images">): string[] =>
+  [...new Set([p.imageUrl, ...(p.images || [])].filter((u): u is string => Boolean(u && u.trim())))];
+
 export const productColours = (p: Product) =>
   [...new Map(p.variants.map((v) => [v.colour, v.colourHex || p.colourHex])).entries()]
     .map(([colour, colourHex]) => ({ colour, colourHex }));

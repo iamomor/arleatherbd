@@ -85,7 +85,7 @@ const P = (
   id, slug: id, name, category, price, comparePrice: opts.comparePrice ?? null, colour, colourHex: hex,
   description,
   details: opts.details || "Full-grain genuine leather. Hand-finished in Hazaribagh. Care: wipe with a dry cloth, condition monthly, keep away from direct heat.",
-  imageUrl: null, featured: Boolean(opts.featured), active: true,
+  imageUrl: null, images: [], featured: Boolean(opts.featured), active: true,
   variants: [
     ...v(id, colour, hex, opts.sizes || sizesForCategory(category), stocks),
     ...(opts.extraColours || []).flatMap((c) => v(id, c.colour, c.hex, opts.sizes || sizesForCategory(category), c.stocks)),

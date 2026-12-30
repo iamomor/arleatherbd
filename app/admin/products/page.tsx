@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { AdminShell, adminAction } from "@/components/admin";
 import { useStore } from "@/components/store";
-import { money, slugify, type Product } from "@/lib/types";
+import { money, productImages, slugify, type Product } from "@/lib/types";
 import { sizesForCategory } from "@/lib/seed";
 
 const blank = (category: string): Product => ({
   id: "", slug: "", name: "", category, price: 0, comparePrice: null, colour: "Black", colourHex: "#1c1512",
-  description: "", details: "", imageUrl: "", featured: false, active: true,
+  description: "", details: "", imageUrl: "", images: [""], featured: false, active: true,
   variants: sizesForCategory(category).map((size) => ({ id: `new-black-${size}`, size, colour: "Black", colourHex: "#1c1512", stock: 5 })),
 });
 
@@ -21,7 +21,9 @@ export default function AdminProducts() {
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (!editing) return; setBusy(true); setMsg("");
     const variants = editing.variants.filter((v) => v.colour.trim() && String(v.size).trim());
-    const p: Product = { ...editing, slug: editing.slug || slugify(editing.name),
+    const images = [...new Set((editing.images || []).map((u) => u.trim()).filter(Boolean))];
+    const p: Product = { ...editing, images, imageUrl: images[0] || "",
+      slug: editing.slug || slugify(editing.name),
       colour: variants[0]?.colour || editing.colour,
       colourHex: variants[0]?.colourHex || editing.colourHex, variants };
     try {
@@ -68,8 +70,32 @@ export default function AdminProducts() {
               <div><label className="label">Price (৳) *</label><input required type="number" min={0} value={editing.price} onChange={(e) => set({ price: Number(e.target.value) })} className="input" /></div>
               <div><label className="label">Compare Price</label><input type="number" min={0} value={editing.comparePrice ?? ""} onChange={(e) => set({ comparePrice: e.target.value ? Number(e.target.value) : null })} className="input" /></div>
             </div>
-            <div><label className="label">Image URL (or upload to Supabase Storage, paste URL)</label>
-              <input value={editing.imageUrl || ""} onChange={(e) => set({ imageUrl: e.target.value })} placeholder="https://…/product-images/shoe.jpg" className="input" /></div>
+            <div className="sm:col-span-2"><label className="label">Product Photos — add 3–4 image URLs, they slide on the listing card (first = main photo)</label>
+              {(editing.images?.length ? editing.images : [""]).map((url, i, arr) => (
+                <div key={i} className="mt-2 flex items-center gap-2">
+                  {url.trim()
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={url} alt="" className="h-11 w-14 shrink-0 rounded object-cover border border-[#291a10]/15" />
+                    : <span className="grid h-11 w-14 shrink-0 place-items-center rounded border border-dashed border-[#291a10]/25 text-[10px] text-[#7d6a58]">{i + 1}</span>}
+                  <input value={url} placeholder={`https://…/photo-${i + 1}.jpg`} className="input"
+                    onChange={(e) => { const images = [...arr]; images[i] = e.target.value; set({ images }); }} />
+                  {i === 0 && <span className="shrink-0 rounded-full bg-[#291a10] px-2 py-0.5 text-[10px] font-bold text-[#e8d5b5]">MAIN</span>}
+                  <button type="button" aria-label="Move up" disabled={i === 0} className="disabled:opacity-30"
+                    onClick={() => { const images = [...arr]; [images[i - 1], images[i]] = [images[i], images[i - 1]]; set({ images }); }}><ArrowUp size={15} /></button>
+                  <button type="button" aria-label="Move down" disabled={i === arr.length - 1} className="disabled:opacity-30"
+                    onClick={() => { const images = [...arr]; [images[i + 1], images[i]] = [images[i], images[i + 1]]; set({ images }); }}><ArrowDown size={15} /></button>
+                  <button type="button" aria-label="Remove photo" className="text-red-800"
+                    onClick={() => set({ images: arr.filter((_, x) => x !== i).length ? arr.filter((_, x) => x !== i) : [""] })}><Trash2 size={15} /></button>
+                </div>
+              ))}
+              {(editing.images?.length || 1) < 8 && (
+                <button type="button" className="btn-outline mt-3 px-4 py-2 text-sm"
+                  onClick={() => set({ images: [...(editing.images?.length ? editing.images : [""]), ""] })}>
+                  + Add Another Photo
+                </button>
+              )}
+              <p className="mt-1 text-[11px] text-[#7d6a58]">Upload photos to Supabase Storage (product-images bucket) or any image host, then paste each URL. Listing cards slide through them automatically.</p>
+            </div>
           </div>
           <div className="mt-4"><label className="label">Description</label><textarea rows={2} value={editing.description} onChange={(e) => set({ description: e.target.value })} className="input" /></div>
           <div className="mt-4"><label className="label">Details & Care</label><textarea rows={2} value={editing.details} onChange={(e) => set({ details: e.target.value })} className="input" /></div>
@@ -150,7 +176,7 @@ export default function AdminProducts() {
               <td>{p.variants.reduce((a, v) => a + v.stock, 0)}</td>
               <td>{p.active ? "Active" : "Hidden"}{p.featured ? " · Featured" : ""}</td>
               <td className="p-3"><span className="flex justify-end gap-3">
-                <button onClick={() => setEditing(structuredClone(p))} aria-label="Edit"><Pencil size={16} /></button>
+                <button onClick={() => setEditing({ ...structuredClone(p), images: productImages(p).length ? productImages(p) : [""] })} aria-label="Edit"><Pencil size={16} /></button>
                 <button onClick={() => remove(p)} aria-label="Delete" className="text-red-800"><Trash2 size={16} /></button>
               </span></td>
             </tr>

@@ -41,7 +41,8 @@ export async function POST(req: Request) {
       if (action === "saveProduct") {
         const p = productSchema.parse(body.product);
         const id = p.id || slugify(p.name);
-        const saved: Product = { ...p, id, comparePrice: p.comparePrice ?? null, imageUrl: p.imageUrl || null };
+        const images = [...new Set([p.imageUrl, ...(p.images || [])].filter((u): u is string => Boolean(u)))];
+        const saved: Product = { ...p, id, comparePrice: p.comparePrice ?? null, imageUrl: images[0] || null, images };
         const idx = state.products.findIndex((x) => x.id === id);
         if (idx >= 0) state.products[idx] = saved; else state.products.unshift(saved);
         return NextResponse.json({ ok: true, demo: true, id, product: saved });
@@ -109,7 +110,8 @@ export async function POST(req: Request) {
       const row = {
         slug: p.slug, name: p.name, category: p.category, price: p.price,
         compare_price: p.comparePrice ?? null, colour: p.colour, colour_hex: p.colourHex,
-        description: p.description, details: p.details, image_url: p.imageUrl || null,
+        description: p.description, details: p.details,
+        image_url: [...new Set([p.imageUrl, ...(p.images || [])].filter(Boolean))][0] || null,
         featured: p.featured, active: p.active,
       };
       const isUuid = p.id && /^[0-9a-f-]{36}$/i.test(p.id);
@@ -122,6 +124,14 @@ export async function POST(req: Request) {
         p.variants.map((v) => ({ product_id: data.id, size: String(v.size), colour: v.colour, colour_hex: v.colourHex || p.colourHex, stock: v.stock })),
       );
       if (ve) throw ve;
+      const images = [...new Set([p.imageUrl, ...(p.images || [])].filter((u): u is string => Boolean(u)))];
+      await db.from("product_images").delete().eq("product_id", data.id);
+      if (images.length) {
+        const { error: ie } = await db.from("product_images").insert(
+          images.map((url, i) => ({ product_id: data.id, url, sort_order: i })),
+        );
+        if (ie) throw ie;
+      }
       return NextResponse.json({ ok: true, id: data.id });
     }
     if (action === "deleteProduct") {

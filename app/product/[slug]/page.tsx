@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, Heart, MessageCircle, Minus, Phone, Plus, RefreshCcw, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { useStore } from "@/components/store";
-import { ProductCard, ProductImage } from "@/components/ui";
-import { discountPercent, money, productColours, totalStock } from "@/lib/types";
+import { ProductCard, ProductSlideshow } from "@/components/ui";
+import { discountPercent, money, productColours, productImages, totalStock } from "@/lib/types";
 import { categoryName, colourName } from "@/lib/i18n";
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -18,6 +18,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState("");
   const [notice, setNotice] = useState("");
+  const [imgIdx, setImgIdx] = useState(0);
   const colours = useMemo(() => (p ? productColours(p) : []), [p]);
   if (!p) return (
     <div className="mx-auto max-w-3xl px-4 py-20 text-center">
@@ -68,15 +69,22 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       <div className="mt-5 grid gap-10 lg:grid-cols-2">
         <div>
           <div className="overflow-hidden rounded-lg border border-[#291a10]/10 shadow-sm">
-            <ProductImage p={{ ...p, colour: activeColour || p.colour,
-              colourHex: colours.find((c) => c.colour === activeColour)?.colourHex || p.colourHex }} tall />
+            <ProductSlideshow p={p} tall index={imgIdx} onIndex={setImgIdx} />
           </div>
-          <div className="mt-3 flex gap-2">
-            {colours.map((c) => (
-              <button key={c.colour} onClick={() => pickColour(c.colour)} title={c.colour} aria-label={c.colour}
-                className={`h-14 w-20 overflow-hidden rounded-md border-2 transition hover:opacity-90 ${activeColour === c.colour ? "border-[#b08a4f]" : "border-transparent"}`}
-                style={{ background: `radial-gradient(circle at 70% 20%, ${c.colourHex}, #241407 75%)` }} />
-            ))}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {productImages(p).length > 0
+              ? productImages(p).map((src, i) => (
+                  <button key={src + i} onClick={() => setImgIdx(i)} aria-label={`Photo ${i + 1}`}
+                    className={`h-14 w-20 overflow-hidden rounded-md border-2 transition hover:opacity-90 ${imgIdx === i ? "border-[#b08a4f]" : "border-transparent"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))
+              : colours.map((c, i) => (
+                  <button key={c.colour} onClick={() => { pickColour(c.colour); setImgIdx(i); }} title={c.colour} aria-label={c.colour}
+                    className={`h-14 w-20 overflow-hidden rounded-md border-2 transition hover:opacity-90 ${imgIdx === i ? "border-[#b08a4f]" : "border-transparent"}`}
+                    style={{ background: `radial-gradient(circle at 70% 20%, ${c.colourHex}, #241407 75%)` }} />
+                ))}
           </div>
         </div>
         <div>
